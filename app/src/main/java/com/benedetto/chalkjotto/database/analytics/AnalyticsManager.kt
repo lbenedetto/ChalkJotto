@@ -1,10 +1,12 @@
 package com.benedetto.chalkjotto.database.analytics
 
+import android.util.Log
 import com.benedetto.chalkjotto.database.gamerecord.GameRecord
 import com.benedetto.chalkjotto.definitions.DataManager
 import com.google.firebase.firestore.FirebaseFirestore
-
 object AnalyticsManager {
+    private const val TAG = "AnalyticsManager"
+
     fun upload(record: GameRecord) {
         if (!DataManager.analyticsEnabled) return
         FirebaseFirestore.getInstance()
@@ -18,5 +20,8 @@ object AnalyticsManager {
                     "didWin" to record.didWin
                 )
             )
+            .addOnFailureListener { e ->
+                Log.e(TAG, "Failed to upload game record", e)
+            }
     }
 }
