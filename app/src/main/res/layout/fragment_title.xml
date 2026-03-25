@@ -285,6 +285,7 @@
         android:layout_marginBottom="8dp"
         android:background="?attr/chalkKeyWhite"
         android:contentDescription="@string/achievements_title"
+        android:visibility="gone"
         android:gravity="center"
         android:padding="6dp"
         android:src="@drawable/trophy_24px"

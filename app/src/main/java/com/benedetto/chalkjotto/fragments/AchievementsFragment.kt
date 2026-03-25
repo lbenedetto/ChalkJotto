@@ -100,7 +100,7 @@ private fun AchievementsScreen(unlocked: Set<Achievement>, fontFamily: FontFamil
         SectionHeader(R.string.special, fontFamily)
         SpecialRow(unlocked, fontFamily)
 
-        AchievementId.entries.filter { !it.isUnique && !it.isHidden }.forEach { achievementId ->
+        AchievementId.entries.filter { !it.isUnique }.forEach { achievementId ->
             SectionHeader(achievementId.sectionTitle, fontFamily)
             AchievementGrid(achievementId, unlocked, fontFamily)
         }
