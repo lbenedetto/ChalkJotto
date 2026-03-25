@@ -3,6 +3,7 @@ package com.benedetto.chalkjotto.game
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -125,6 +126,30 @@ class GameActivity : JottoActivity() {
     override fun onStart() {
         super.onStart()
         gamePresenter.onResume()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_ENTER -> {
+                    gamePresenter.submitButtonPressed()
+                    return true
+                }
+                KeyEvent.KEYCODE_DEL -> {
+                    gamePresenter.backspaceClicked()
+                    return true
+                }
+                else -> {
+                    val c = event.unicodeChar.toChar()
+                    if (c.isLetter()) {
+                        val upper = c.uppercaseChar()
+                        gameModel.keys[upper]?.view?.performClick()
+                        return true
+                    }
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun getKeyHashMap(): HashMap<Char, Key> {
