@@ -31,10 +31,11 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
         //TODO: Maybe switch to countdown/guess limit when completing a challenge
         mTimer = object : Runnable {
             override fun run() {
-                if (!model.gameState.hasGuessedAnagram()) model.numSeconds++
+                if (model.gameState.isInOvertime()) model.gameState.overtimeSeconds++ else model.numSeconds++
                 view.setTimer(model.numSeconds)
+                view.setOvertime(model.gameState)
                 // Save game every 10 seconds to recover from crash
-                if (model.numSeconds % 10 == 0L) {
+                if ((model.numSeconds + model.gameState.overtimeSeconds) % 10 == 0L) {
                     DataManager.gameState = model.gameState
                 }
                 if (mIsRunning) mHandler.postDelayed(this, 1000)
@@ -90,6 +91,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
 
         view.setNumberOfGuesses(model.numGuesses)
         view.setTimer(model.numSeconds)
+        view.setOvertime(model.gameState)
     }
 
     fun submitButtonPressed() {
@@ -97,7 +99,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
             val guess = model.enteredWord.toString()
             val isValid = model.validWords.contains(guess.uppercase())
             if (isValid) {
-                val anagramFoundEarlier = model.gameState.hasGuessedAnagram()
+                val anagramFoundEarlier = model.gameState.isInOvertime()
                 if (!anagramFoundEarlier) model.numGuesses++
                 when {
                     guess == model.targetWord -> {
@@ -108,7 +110,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
                     }
                     model.gameState.allowNewGuesses -> {
                         model.gameState.guessedWords.add(guess)
-                        if (!anagramFoundEarlier && model.isAnagram(guess)) {
+                        if (!anagramFoundEarlier && model.gameState.isInOvertime()) {
                             val dao = AppDatabase.getInstance(view).achievementDao()
                             view.lifecycleScope.launch(Dispatchers.IO) {
                                 AchievementPopup.enqueue(AchievementManager.checkSolved(model.gameState, dao))
@@ -120,6 +122,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
                         view.moveWordToView(guessHolder.layoutGuessedWord)
                         view.refillUserInputFieldWithTiles()
                         view.setNumberOfGuesses(model.numGuesses)
+                        view.setOvertime(model.gameState)
                         model.clearEnteredWord()
                     }
                     else -> {

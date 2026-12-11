@@ -48,6 +48,9 @@
 	<string name="win">Correct!</string>
 	<string name="lose">The word was:</string>
 	<string name="info">%1$d guesses in %2$s</string>
+	<string name="overtime">Overtime</string>
+	<string name="overtime_plus">+%1$s</string>
+	<string name="overtime_info">Overtime: %1$d more guesses in %2$s</string>
 	<string name="gave_up">You gave up after %1$d guesses in %2$s</string>
 	<string name="lucky_message">You guessed the secret word on your first try. There\'s only a 1 in %1$d chance of that happening</string>
 	<string name="gave_up_without_trying">But you probably don\'t care since you didn\'t even try</string>

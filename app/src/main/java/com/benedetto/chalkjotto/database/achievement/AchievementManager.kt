@@ -16,7 +16,7 @@ object AchievementManager {
         if (!game.didWin) return emptyList()
 
         val unlocked = listOfNotNull(dao.unlock(Achievement.create(AchievementId.WIN, game)))
-        return if (game.hasGuessedAnagram()) unlocked else unlocked + checkSolved(game, dao)
+        return if (game.isInOvertime()) unlocked else unlocked + checkSolved(game, dao)
     }
 
     suspend fun checkSolved(game: GameState, dao: AchievementDao): List<Achievement> {

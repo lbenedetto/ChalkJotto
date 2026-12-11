@@ -45,7 +45,7 @@ class GameOverDialog(
         // Persist game record and update record-breaking UI
         scope.launch(Dispatchers.IO) {
             val dao = AppDatabase.getInstance(activity).gameRecordDao()
-            val countsAsWin = gameState.didWin || gameState.hasGuessedAnagram()
+            val countsAsWin = gameState.didWin || gameState.isInOvertime()
             if (countsAsWin && gameState.allowSettingRecords) {
                 val previousFewestGuesses = dao.getFewestGuesses(gameState.wordDifficulty, gameState.wordLength)
                 val previousFastestTime = dao.getFastestTime(gameState.wordDifficulty, gameState.wordLength)
@@ -91,7 +91,7 @@ class GameOverDialog(
         }
 
         binding.textViewTitle.text = activity.getString(
-            if (gameState.didWin && gameState.numGuesses == 1L) {
+            if (gameState.didWin && gameState.numGuesses == 1L && !gameState.isInOvertime()) {
                 R.string.lucky
             } else {
                 if (gameState.didWin) R.string.win else R.string.lose
@@ -99,7 +99,7 @@ class GameOverDialog(
         )
         binding.textViewInfo.text =
             if (gameState.didWin) {
-                if (gameState.numGuesses == 1L)
+                if (gameState.numGuesses == 1L && !gameState.isInOvertime())
                     activity.getString(R.string.lucky_message, oddsOfLuckyWin)
                 else
                     activity.getString(
@@ -117,6 +117,15 @@ class GameOverDialog(
                         secondsToTimeDisplay(gameState.numSeconds)
                     )
             }
+
+        if (gameState.isInOvertime()) {
+            val overtimeGuesses = gameState.overtimeGuesses + if (gameState.didWin) 1 else 0
+            binding.textViewInfo.append("\n" + activity.getString(
+                R.string.overtime_info,
+                overtimeGuesses,
+                secondsToTimeDisplay(gameState.overtimeSeconds)
+            ))
+        }
 
         var clicked = false
         binding.buttonContinue.setOnTouchListener(ScaleOnTouch)

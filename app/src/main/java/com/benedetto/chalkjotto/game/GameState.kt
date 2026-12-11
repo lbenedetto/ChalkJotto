@@ -38,7 +38,9 @@ data class GameState(
     @SerialName("a")
     var allowNewGuesses: Boolean,
     @Transient
-    var allowSettingRecords: Boolean = true
+    var allowSettingRecords: Boolean = true,
+    @Transient
+    var overtimeSeconds: Long = 0
 ) {
 
     fun hasDeductions(): Boolean {
@@ -57,6 +59,7 @@ data class GameState(
         isGameOver = false
         numSeconds = 0
         numGuesses = 0
+        overtimeSeconds = 0
     }
 
     fun isAnagramOfTarget(word: String): Boolean {
@@ -64,7 +67,12 @@ data class GameState(
         return target.toCharArray().sorted() == word.toCharArray().sorted()
     }
 
-    fun hasGuessedAnagram(): Boolean = guessedWords.any(::isAnagramOfTarget)
+    private fun firstAnagramIndex(): Int = guessedWords.indexOfFirst(::isAnagramOfTarget)
+
+    fun isInOvertime(): Boolean = allowSettingRecords && firstAnagramIndex() >= 0
+
+    val overtimeGuesses: Long
+        get() = if (isInOvertime()) (guessedWords.size - firstAnagramIndex() - 1).toLong() else 0L
 
     companion object {
         fun newGame(wordDifficulty: Int, wordLength: Int): GameState {

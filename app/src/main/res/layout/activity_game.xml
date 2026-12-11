@@ -27,9 +27,34 @@
             android:textColor="@color/white"
             android:fontFamily="?attr/chalkTimerFont"
             app:layout_constraintBottom_toBottomOf="@+id/buttonPause"
-            app:layout_constraintEnd_toStartOf="@+id/buttonPause"
+            app:layout_constraintEnd_toStartOf="@+id/textViewOvertimeTimer"
             app:layout_constraintTop_toTopOf="@+id/buttonPause"
             tools:ignore="HardcodedText" />
+
+        <TextView
+            android:id="@+id/textViewOvertimeTimer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:fontFamily="?attr/chalkTimerFont"
+            android:textColor="@color/colorLetterMaybe"
+            android:visibility="gone"
+            app:layout_constraintBaseline_toBaselineOf="@+id/textViewTimer"
+            app:layout_constraintEnd_toStartOf="@+id/buttonPause"
+            tools:text="+01:12"
+            tools:visibility="visible" />
+
+        <TextView
+            android:id="@+id/textViewOvertime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/overtime"
+            android:textColor="@color/colorLetterMaybe"
+            android:visibility="gone"
+            app:layout_constraintBaseline_toBaselineOf="@+id/textViewTimer"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            tools:visibility="visible" />
 
         <TextView
             android:id="@+id/textViewGuessCountLabel"
@@ -52,6 +77,18 @@
             app:layout_constraintStart_toEndOf="@+id/textViewGuessCountLabel"
             app:layout_constraintTop_toTopOf="@+id/textViewGuessCountLabel"
             tools:ignore="HardcodedText" />
+
+        <TextView
+            android:id="@+id/textViewOvertimeGuesses"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:textColor="@color/colorLetterMaybe"
+            android:visibility="gone"
+            app:layout_constraintBaseline_toBaselineOf="@+id/textViewGuessCount"
+            app:layout_constraintStart_toEndOf="@+id/textViewGuessCount"
+            tools:text="+2"
+            tools:visibility="visible" />
 
         <TextView
             android:id="@+id/textView2"
