@@ -11,7 +11,7 @@ interface AchievementDao {
     suspend fun save(achievement: Achievement)
 
     suspend fun isUnlocked(achievement: Achievement) : Boolean {
-        return findById(achievement.id, achievement.difficulty, achievement.length) != null
+        return findById(achievement.id, achievement.difficulty, achievement.length, achievement.tier) != null
     }
 
     suspend fun unlock(achievement: Achievement) : Achievement? {
@@ -23,6 +23,6 @@ interface AchievementDao {
     @Query("SELECT * FROM achievements")
     suspend fun getAll(): List<Achievement>
 
-    @Query("SELECT * FROM achievements WHERE id = :id AND difficulty = :difficulty AND length = :length")
-    suspend fun findById(id: AchievementId, difficulty: Int?, length: Int?): Achievement?
+    @Query("SELECT * FROM achievements WHERE id = :id AND difficulty = :difficulty AND length = :length AND tier = :tier")
+    suspend fun findById(id: AchievementId, difficulty: Int, length: Int, tier: Int): Achievement?
 }

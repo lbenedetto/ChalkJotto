@@ -14,6 +14,10 @@ import com.benedetto.chalkjotto.definitions.Sound.penClickSound
 import com.benedetto.chalkjotto.definitions.Sound.tapSound
 import androidx.lifecycle.lifecycleScope
 import com.benedetto.chalkjotto.dialogs.GameOverDialog
+import com.benedetto.chalkjotto.database.AppDatabase
+import com.benedetto.chalkjotto.database.achievement.AchievementManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.benedetto.chalkjotto.dialogs.showColorPickerDialog
 
 @SuppressLint("InflateParams", "ClickableViewAccessibility")
@@ -27,7 +31,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
         //TODO: Maybe switch to countdown/guess limit when completing a challenge
         mTimer = object : Runnable {
             override fun run() {
-                model.numSeconds++
+                if (!model.gameState.hasGuessedAnagram()) model.numSeconds++
                 view.setTimer(model.numSeconds)
                 // Save game every 10 seconds to recover from crash
                 if (model.numSeconds % 10 == 0L) {
@@ -93,7 +97,8 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
             val guess = model.enteredWord.toString()
             val isValid = model.validWords.contains(guess.uppercase())
             if (isValid) {
-                model.numGuesses++
+                val anagramFoundEarlier = model.gameState.hasGuessedAnagram()
+                if (!anagramFoundEarlier) model.numGuesses++
                 when {
                     guess == model.targetWord -> {
                         view.refillUserInputFieldWithTiles()
@@ -103,6 +108,12 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
                     }
                     model.gameState.allowNewGuesses -> {
                         model.gameState.guessedWords.add(guess)
+                        if (!anagramFoundEarlier && model.isAnagram(guess)) {
+                            val dao = AppDatabase.getInstance(view).achievementDao()
+                            view.lifecycleScope.launch(Dispatchers.IO) {
+                                AchievementPopup.enqueue(AchievementManager.checkSolved(model.gameState, dao))
+                            }
+                        }
 
                         val guessHolder = displayGuessedWord(guess, true)
 

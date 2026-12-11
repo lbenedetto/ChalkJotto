@@ -148,7 +148,11 @@ class TitleFragment : Fragment() {
         for (id in listOf(AchievementId.WIN, AchievementId.FAST, AchievementId.EFFICIENT)) {
             for (d in difficulties) {
                 for (l in lengths) {
-                    candidates.add(Achievement(id, d, l))
+                    if (id.isTiered) {
+                        AchievementId.TIERS.forEach { candidates.add(Achievement(id, d, l, it)) }
+                    } else {
+                        candidates.add(Achievement(id, d, l))
+                    }
                 }
             }
         }

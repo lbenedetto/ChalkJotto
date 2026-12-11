@@ -45,7 +45,8 @@ class GameOverDialog(
         // Persist game record and update record-breaking UI
         scope.launch(Dispatchers.IO) {
             val dao = AppDatabase.getInstance(activity).gameRecordDao()
-            if (gameState.didWin && gameState.allowSettingRecords) {
+            val countsAsWin = gameState.didWin || gameState.hasGuessedAnagram()
+            if (countsAsWin && gameState.allowSettingRecords) {
                 val previousFewestGuesses = dao.getFewestGuesses(gameState.wordDifficulty, gameState.wordLength)
                 val previousFastestTime = dao.getFastestTime(gameState.wordDifficulty, gameState.wordLength)
 
@@ -73,7 +74,7 @@ class GameOverDialog(
                     wordLength = gameState.wordLength,
                     numGuesses = gameState.numGuesses,
                     numSeconds = gameState.numSeconds,
-                    didWin = gameState.didWin
+                    didWin = countsAsWin
                 )
                 dao.insert(record)
                 if (!DataManager.analyticsConsentShown) {

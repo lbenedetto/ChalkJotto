@@ -3,8 +3,12 @@ package com.benedetto.chalkjotto.definitions
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -13,8 +17,12 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.benedetto.chalkjotto.R
 import com.benedetto.chalkjotto.database.achievement.AchievementId
+import com.benedetto.chalkjotto.views.ChalkIconView
 
 // difficulty color: 0=Normal(green), 1=Hard(orange), 2=Insane(red)
 private val difficultyTierColor = mapOf(
@@ -37,11 +45,13 @@ fun AchievementCell(
     length: Int,
     isUnlocked: Boolean,
     modifier: Modifier = Modifier,
+    tier: Int = -1,
+    onClick: (() -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
 ) {
     val alpha = if (isUnlocked) 1f else 0.25f
-    val clickModifier = if (onLongPress != null) {
-        modifier.combinedClickable(onClick = {}, onLongClick = onLongPress)
+    val clickModifier = if (onClick != null || onLongPress != null) {
+        modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongPress)
     } else modifier
     Box(
         modifier = clickModifier,
@@ -87,6 +97,29 @@ fun AchievementCell(
                 contentScale = ContentScale.FillBounds,
                 alpha = alpha,
                 modifier = iconScale
+            )
+        }
+        if (tier >= 0) {
+            ChalkStars(
+                count = tier + 1,
+                starSize = 10.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 5.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun ChalkStars(count: Int, starSize: Dp, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.Center) {
+        repeat(count) {
+            AndroidView(
+                factory = { context ->
+                    ChalkIconView(context).apply { setImageResource(R.drawable.star_24px) }
+                },
+                modifier = Modifier.size(starSize)
             )
         }
     }

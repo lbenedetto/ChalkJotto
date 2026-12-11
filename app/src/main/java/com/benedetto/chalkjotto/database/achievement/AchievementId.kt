@@ -4,46 +4,52 @@ import com.benedetto.chalkjotto.R
 
 /**
  * @param shortDescriptions [ difficulty ][ length - 4 ], difficulties: 0=Normal, 1=Hard, 2=Insane, lengths: 4–7
- * @param thresholds [ difficulty ][ length - 4 ] threshold value (seconds or guesses), same indexing
+ * @param thresholds [ difficulty ][ length - 4 ][ tier ] threshold value (seconds or guesses); tiers: 0=Bronze, 1=Silver, 2=Gold
  */
 enum class AchievementId(
     val isUnique: Boolean = true,
     val shortDescription: Int = 0,
     val shortDescriptions: Array<Array<Int>> = emptyArray(),
     val longDescription: Int = 0,
+    val requirement: Int = 0,
     val longDescriptions: Array<Int> = emptyArray(),
     val baseDrawable: Int,
     val sectionTitle: Int = 0,
-    val thresholds: Array<Array<Int>> = emptyArray(),
+    val thresholds: Array<Array<Array<Int>>> = emptyArray(),
 ) {
     READ_TUTORIAL(
         isUnique = true,
         shortDescription = R.string.achievement_tutorial_short,
         longDescription = R.string.achievement_tutorial_long,
+        requirement = R.string.achievement_tutorial_requirement,
         baseDrawable = R.drawable.achievement_win
     ),
     COMPLETE_LESSON_1(
         isUnique = true,
         shortDescription = R.string.achievement_lesson_1_short,
         longDescription = R.string.achievement_lesson_1_long,
+        requirement = R.string.achievement_lesson_1_requirement,
         baseDrawable = R.drawable.achievement_win
     ),
     COMPLETE_LESSON_2(
         isUnique = true,
         shortDescription = R.string.achievement_lesson_2_short,
         longDescription = R.string.achievement_lesson_2_long,
+        requirement = R.string.achievement_lesson_2_requirement,
         baseDrawable = R.drawable.achievement_win
     ),
     LUCKY(
         isUnique = true,
         shortDescription = R.string.achievement_lucky_short,
         longDescription = R.string.achievement_lucky_long,
+        requirement = R.string.achievement_lucky_requirement,
         baseDrawable = R.drawable.achievement_lucky
     ),
     GIVE_UP(
         isUnique = true,
         shortDescription = R.string.achievement_give_up_short,
         longDescription = R.string.achievement_give_up_long,
+        requirement = R.string.achievement_give_up_requirement,
         baseDrawable = R.drawable.achievement_unknown
     ),
     WIN(
@@ -105,11 +111,11 @@ enum class AchievementId(
         ),
         baseDrawable = R.drawable.achievement_fast,
         sectionTitle = R.string.achievement_fast_title,
-        // seconds to win, keyed by [difficulty][wordLength - 4]
+        // seconds to win, keyed by [difficulty][wordLength - 4][tier]
         thresholds = arrayOf(
-            arrayOf(15, 30, 60, 90), /* normal */
-            arrayOf(20, 40, 80, 120), /* hard */
-            arrayOf(25, 50, 100, 150), /* insane */
+            /* normal */ arrayOf(arrayOf(120, 60, 45), arrayOf(150, 75, 55), arrayOf(210, 105, 75), arrayOf(270, 135, 100)),
+            /* hard */   arrayOf(arrayOf(150, 75, 55), arrayOf(180, 90, 70), arrayOf(270, 135, 95), arrayOf(330, 165, 125)),
+            /* insane */ arrayOf(arrayOf(180, 90, 65), arrayOf(240, 105, 85), arrayOf(300, 150, 115), arrayOf(420, 210, 150)),
         ),
     ),
     EFFICIENT(
@@ -141,15 +147,22 @@ enum class AchievementId(
         ),
         baseDrawable = R.drawable.achievement_efficient,
         sectionTitle = R.string.achievement_efficient_title,
-        // guesses to win, keyed by [difficulty][wordLength - 4]
+        // guesses to win, keyed by [difficulty][wordLength - 4][tier]
         thresholds = arrayOf(
-            arrayOf(8, 10, 14, 18), /* normal */
-            arrayOf(10, 14, 18, 22), /* hard */
-            arrayOf(14, 18, 22, 26), /* insane */
+            /* normal */ arrayOf(arrayOf(11, 9, 7), arrayOf(10, 8, 6), arrayOf(12, 9, 6), arrayOf(12, 9, 6)),
+            /* hard */   arrayOf(arrayOf(11, 9, 7), arrayOf(10, 8, 6), arrayOf(12, 9, 6), arrayOf(12, 9, 6)),
+            /* insane */ arrayOf(arrayOf(12, 10, 8), arrayOf(11, 9, 7), arrayOf(13, 10, 7), arrayOf(13, 10, 7)),
         ),
     ),
     ;
 
-    fun threshold(difficulty: Int, wordLength: Int): Long =
-        thresholds.getOrNull(difficulty)?.getOrNull(wordLength - 4)?.toLong() ?: 0L
+    val isTiered: Boolean get() = thresholds.isNotEmpty()
+
+    fun threshold(difficulty: Int, wordLength: Int, tier: Int): Long =
+        thresholds.getOrNull(difficulty)?.getOrNull(wordLength - 4)?.getOrNull(tier)?.toLong() ?: 0L
+
+    companion object {
+        /** Bronze, Silver, Gold */
+        val TIERS = 0..2
+    }
 }

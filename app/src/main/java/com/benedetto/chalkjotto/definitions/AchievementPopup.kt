@@ -2,6 +2,9 @@ package com.benedetto.chalkjotto.definitions
 
 import android.os.Handler
 import android.os.Looper
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.fillMaxSize
@@ -70,12 +73,20 @@ object AchievementPopup {
                 difficulty = achievement.difficulty,
                 length = achievement.length,
                 isUnlocked = true,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                tier = achievement.tier
             )
         }
 
         binding.textAchievementTitle.text = achievement.shortDescription(root.context)
-        binding.textAchievementDescription.text = achievement.longDescription(root.context)
+        val description = SpannableString(achievement.longDescription(root.context))
+        achievement.thresholdTime?.let { time ->
+            val start = description.indexOf(time)
+            if (start >= 0) {
+                description.setSpan(TypefaceSpan("monospace"), start, start + time.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        binding.textAchievementDescription.text = description
         binding.textAchievementUnlocked.text = root.context.getString(R.string.achievement_unlocked)
 
         decor.addView(binding.root)

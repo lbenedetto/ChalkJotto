@@ -130,9 +130,9 @@
 	<string name="achievement_fast_insane_5_short">Sesquipedalian Receptionist</string>
 	<string name="achievement_fast_insane_6_short">Sesquipedalian Secretary</string>
 	<string name="achievement_fast_insane_7_short">Sesquipedalian Stenographer</string>
-	<string name="achievement_fast_normal_long">Win a Normal %1$d-Letter game quickly</string>
-	<string name="achievement_fast_hard_long">Win a Hard %1$d-Letter game quickly</string>
-	<string name="achievement_fast_insane_long">Win an Insane %1$d-Letter game quickly</string>
+	<string name="achievement_fast_normal_long">Win a Normal %1$d-Letter game in %2$s or less</string>
+	<string name="achievement_fast_hard_long">Win a Hard %1$d-Letter game in %2$s or less</string>
+	<string name="achievement_fast_insane_long">Win an Insane %1$d-Letter game in %2$s or less</string>
 	<string name="achievement_efficient_title">Win Efficiently</string>
 	<string name="achievement_efficient_normal_4_short">Officer Columbo</string>
 	<string name="achievement_efficient_normal_5_short">Detective Columbo</string>
@@ -146,12 +146,20 @@
 	<string name="achievement_efficient_insane_5_short">Inspector Japp</string>
 	<string name="achievement_efficient_insane_6_short">Miss Lemon</string>
 	<string name="achievement_efficient_insane_7_short">Hercule Poirot</string>
-	<string name="achievement_efficient_normal_long">Win a Normal %1$d-Letter game efficiently</string>
-	<string name="achievement_efficient_hard_long">Win a Hard %1$d-Letter game efficiently</string>
-	<string name="achievement_efficient_insane_long">Win an Insane %1$d-Letter game efficiently</string>
+	<string name="achievement_efficient_normal_long">Win a Normal %1$d-Letter game in %2$d guesses or fewer</string>
+	<string name="achievement_efficient_hard_long">Win a Hard %1$d-Letter game in %2$d guesses or fewer</string>
+	<string name="achievement_efficient_insane_long">Win an Insane %1$d-Letter game in %2$d guesses or fewer</string>
 
 	<string name="special">Special</string>
 	<string name="achievement_unlocked">Achievement Unlocked</string>
+	<string name="achievement_tutorial_requirement">Read the tutorial</string>
+	<string name="achievement_lesson_1_requirement">Complete Lesson\u00A01</string>
+	<string name="achievement_lesson_2_requirement">Complete Lesson\u00A02</string>
+	<string name="achievement_lucky_requirement">Win a game with your first guess</string>
+	<string name="achievement_give_up_requirement">Give up a game after making a guess and marking at least one letter</string>
+	<string name="achievement_locked">Locked</string>
+	<string name="achievement_best_time">Your best: %1$s</string>
+	<string name="achievement_best_guesses">Your best: %1$d guesses</string>
 
     <string name="analytics_consent_title">Help improve Chalk Jotto?</string>
     <string name="analytics_consent_body">Share anonymous gameplay statistics (difficulty, word length, guess count, time).\nThis data will be used to determine fair thresholds for future gameplay achievements.\nYou can opt out at any time in Settings.</string>

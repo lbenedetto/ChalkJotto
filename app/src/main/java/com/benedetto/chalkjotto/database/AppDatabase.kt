@@ -22,7 +22,7 @@ class Converters {
     fun toAchievementId(value: String): AchievementId = AchievementId.valueOf(value)
 }
 
-@Database(entities = [GameRecord::class, Achievement::class], version = 2, exportSchema = false)
+@Database(entities = [GameRecord::class, Achievement::class], version = 3, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun gameRecordDao(): GameRecordDao
@@ -40,13 +40,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Adds the tier column to the primary key. Achievements were never awarded in release builds,
+        // so the table is recreated rather than copied.
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `achievements`")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `achievements` (`id` TEXT NOT NULL, `difficulty` INTEGER NOT NULL, `length` INTEGER NOT NULL, `tier` INTEGER NOT NULL, `unlockedAt` INTEGER NOT NULL, PRIMARY KEY(`id`, `difficulty`, `length`, `tier`))"
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "chalkjotto_db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
         }
     }

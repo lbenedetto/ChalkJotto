@@ -59,6 +59,13 @@ data class GameState(
         numGuesses = 0
     }
 
+    fun isAnagramOfTarget(word: String): Boolean {
+        val target = targetWord ?: return false
+        return target.toCharArray().sorted() == word.toCharArray().sorted()
+    }
+
+    fun hasGuessedAnagram(): Boolean = guessedWords.any(::isAnagramOfTarget)
+
     companion object {
         fun newGame(wordDifficulty: Int, wordLength: Int): GameState {
             return GameState(
