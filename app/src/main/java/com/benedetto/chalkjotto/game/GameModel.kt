@@ -43,13 +43,7 @@ class GameModel(
         if (targetWord == null) {
             targetWord = pickTargetWord()
         }
-
-        when (gameState.wordLength) {
-            4 -> addValidWords(R.raw.bottom_four, R.raw.middle_four, R.raw.top_four)
-            6 -> addValidWords(R.raw.bottom_six, R.raw.middle_six, R.raw.top_six)
-            7 -> addValidWords(R.raw.bottom_seven, R.raw.middle_seven, R.raw.top_seven)
-            else -> addValidWords(R.raw.bottom_five, R.raw.middle_five, R.raw.top_five)
-        }
+        addValidWords(gameState.wordLength)
     }
 
     private fun pickTargetWord() : String {
@@ -57,7 +51,6 @@ class GameModel(
         val wordFile = resources.openRawResource(
             when (gameState.wordLength) {
                 4 -> {
-                    addValidWords(R.raw.bottom_four, R.raw.middle_four, R.raw.top_four)
                     when (difficulty) {
                         Difficulty.INSANE -> R.raw.bottom_four
                         Difficulty.HARD -> R.raw.middle_four
@@ -65,7 +58,6 @@ class GameModel(
                     }
                 }
                 6 -> {
-                    addValidWords(R.raw.bottom_six, R.raw.middle_six, R.raw.top_six)
                     when (difficulty) {
                         Difficulty.INSANE -> R.raw.bottom_six
                         Difficulty.HARD -> R.raw.middle_six
@@ -73,7 +65,6 @@ class GameModel(
                     }
                 }
                 7 -> {
-                    addValidWords(R.raw.bottom_seven, R.raw.middle_seven, R.raw.top_seven)
                     when (difficulty) {
                         Difficulty.INSANE -> R.raw.bottom_seven
                         Difficulty.HARD -> R.raw.middle_seven
@@ -81,7 +72,6 @@ class GameModel(
                     }
                 }
                 else -> {
-                    addValidWords(R.raw.bottom_five, R.raw.middle_five, R.raw.top_five)
                     when (difficulty) {
                         Difficulty.INSANE -> R.raw.bottom_five
                         Difficulty.HARD -> R.raw.middle_five
@@ -122,11 +112,27 @@ class GameModel(
         key.updateState(newState)
     }
 
-    private fun addValidWords(vararg ids: Int) {
+    // Size of the curated (tiered) word pool, used for the "lucky win" odds
+    val luckyWinOdds: Int by lazy {
+        val ids = when (gameState.wordLength) {
+            4 -> intArrayOf(R.raw.bottom_four, R.raw.middle_four, R.raw.top_four)
+            6 -> intArrayOf(R.raw.bottom_six, R.raw.middle_six, R.raw.top_six)
+            7 -> intArrayOf(R.raw.bottom_seven, R.raw.middle_seven, R.raw.top_seven)
+            else -> intArrayOf(R.raw.bottom_five, R.raw.middle_five, R.raw.top_five)
+        }
+        val words = HashSet<String>()
         ids.forEach { id ->
             BufferedReader(InputStreamReader(resources.openRawResource(id))).forEachLine { line ->
-                validWords.add(line.split("\t")[0].uppercase())
+                words.add(line.split("\t")[0].uppercase())
             }
+        }
+        words.size
+    }
+
+    private fun addValidWords(wordLength: Int) {
+        BufferedReader(InputStreamReader(resources.openRawResource(R.raw.valid_words))).forEachLine { line ->
+            val word = line.trim().uppercase()
+            if (word.length == wordLength) validWords.add(word)
         }
     }
 

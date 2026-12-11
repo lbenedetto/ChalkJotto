@@ -220,7 +220,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
         GameOverDialog(
             activity = view,
             gameState = model.gameState,
-            oddsOfLuckyWin = model.validWords.size,
+            oddsOfLuckyWin = model.luckyWinOdds,
             scope = view.lifecycleScope,
             onCloseAction = {
                 view.finish()
