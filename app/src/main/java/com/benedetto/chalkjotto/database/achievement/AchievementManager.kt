@@ -15,14 +15,16 @@ object AchievementManager {
 
         if (!game.didWin) return emptyList()
 
-        val unlocked = listOfNotNull(dao.unlock(Achievement.create(AchievementId.WIN, game)))
-        return if (game.isInOvertime()) unlocked else unlocked + checkSolved(game, dao)
+        val unlocked = mutableListOf<Achievement>()
+        dao.unlock(Achievement.create(AchievementId.WIN, game))?.let { unlocked.add(it) }
+        unlockTiers(FAST, game.numSeconds, game, dao)?.let { unlocked.add(it) }
+        if (!game.isInOvertime()) unlocked += checkLettersFound(game, dao)
+        return unlocked
     }
 
-    suspend fun checkSolved(game: GameState, dao: AchievementDao): List<Achievement> {
+    suspend fun checkLettersFound(game: GameState, dao: AchievementDao): List<Achievement> {
         if (!game.allowSettingRecords) return emptyList()
         val unlocked = mutableListOf<Achievement>()
-        unlockTiers(FAST, game.numSeconds, game, dao)?.let { unlocked.add(it) }
         unlockTiers(EFFICIENT, game.numGuesses, game, dao)?.let { unlocked.add(it) }
         if (game.numGuesses == 1L) {
             dao.unlock(Achievement(AchievementId.LUCKY))?.let { unlocked.add(it) }

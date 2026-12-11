@@ -31,11 +31,10 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
         //TODO: Maybe switch to countdown/guess limit when completing a challenge
         mTimer = object : Runnable {
             override fun run() {
-                if (model.gameState.isInOvertime()) model.gameState.overtimeSeconds++ else model.numSeconds++
+                model.numSeconds++
                 view.setTimer(model.numSeconds)
-                view.setOvertime(model.gameState)
                 // Save game every 10 seconds to recover from crash
-                if ((model.numSeconds + model.gameState.overtimeSeconds) % 10 == 0L) {
+                if (model.numSeconds % 10 == 0L) {
                     DataManager.gameState = model.gameState
                 }
                 if (mIsRunning) mHandler.postDelayed(this, 1000)
@@ -113,7 +112,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
                         if (!anagramFoundEarlier && model.gameState.isInOvertime()) {
                             val dao = AppDatabase.getInstance(view).achievementDao()
                             view.lifecycleScope.launch(Dispatchers.IO) {
-                                AchievementPopup.enqueue(AchievementManager.checkSolved(model.gameState, dao))
+                                AchievementPopup.enqueue(AchievementManager.checkLettersFound(model.gameState, dao))
                             }
                         }
 

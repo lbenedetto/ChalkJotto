@@ -40,14 +40,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        // Adds the tier column to the primary key. Achievements were never awarded in release builds,
-        // so the table is recreated rather than copied.
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                // Achievements were never awarded in release builds, so the table is recreated rather than copied.
+                // And we're changing the primary key, so can't alter table.
                 db.execSQL("DROP TABLE IF EXISTS `achievements`")
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `achievements` (`id` TEXT NOT NULL, `difficulty` INTEGER NOT NULL, `length` INTEGER NOT NULL, `tier` INTEGER NOT NULL, `unlockedAt` INTEGER NOT NULL, PRIMARY KEY(`id`, `difficulty`, `length`, `tier`))"
                 )
+                db.execSQL("ALTER TABLE `game_records` ADD COLUMN `foundAnagram` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE `game_records` SET `foundAnagram` = `didWin`")
             }
         }
 

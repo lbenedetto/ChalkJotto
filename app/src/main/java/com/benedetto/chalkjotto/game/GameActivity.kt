@@ -111,14 +111,9 @@ class GameActivity : JottoActivity() {
         binding.textViewTimer.text = secondsToTimeDisplay(numSeconds)
     }
 
-    /** Shows the overtime counters next to the locked in score, or hides them when not in overtime */
     fun setOvertime(state: GameState) {
-        val visibility = if (state.isInOvertime()) View.VISIBLE else View.GONE
-        binding.textViewOvertime.visibility = visibility
-        binding.textViewOvertimeGuesses.visibility = visibility
-        binding.textViewOvertimeTimer.visibility = visibility
+        binding.textViewOvertimeGuesses.visibility = if (state.isInOvertime()) View.VISIBLE else View.GONE
         binding.textViewOvertimeGuesses.text = getString(R.string.overtime_plus, state.overtimeGuesses.toString())
-        binding.textViewOvertimeTimer.text = getString(R.string.overtime_plus, secondsToTimeDisplay(state.overtimeSeconds))
     }
 
     override fun onResume() {

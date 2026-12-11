@@ -45,8 +45,8 @@ class GameOverDialog(
         // Persist game record and update record-breaking UI
         scope.launch(Dispatchers.IO) {
             val dao = AppDatabase.getInstance(activity).gameRecordDao()
-            val countsAsWin = gameState.didWin || gameState.isInOvertime()
-            if (countsAsWin && gameState.allowSettingRecords) {
+            val foundAnagram = gameState.didWin || gameState.isInOvertime()
+            if (foundAnagram && gameState.allowSettingRecords) {
                 val previousFewestGuesses = dao.getFewestGuesses(gameState.wordDifficulty, gameState.wordLength)
                 val previousFastestTime = dao.getFastestTime(gameState.wordDifficulty, gameState.wordLength)
 
@@ -58,7 +58,7 @@ class GameOverDialog(
                         )
                     }
                 }
-                if (previousFastestTime != null && previousFastestTime > gameState.numSeconds) {
+                if (gameState.didWin && previousFastestTime != null && previousFastestTime > gameState.numSeconds) {
                     activity.runOnUiThread {
                         binding.textViewInfo3.text = activity.getString(
                             R.string.fastest_time_improved,
@@ -74,7 +74,8 @@ class GameOverDialog(
                     wordLength = gameState.wordLength,
                     numGuesses = gameState.numGuesses,
                     numSeconds = gameState.numSeconds,
-                    didWin = countsAsWin
+                    didWin = gameState.didWin,
+                    foundAnagram = foundAnagram
                 )
                 dao.insert(record)
                 if (!DataManager.analyticsConsentShown) {
@@ -120,11 +121,7 @@ class GameOverDialog(
 
         if (gameState.isInOvertime()) {
             val overtimeGuesses = gameState.overtimeGuesses + if (gameState.didWin) 1 else 0
-            binding.textViewInfo.append("\n" + activity.getString(
-                R.string.overtime_info,
-                overtimeGuesses,
-                secondsToTimeDisplay(gameState.overtimeSeconds)
-            ))
+            binding.textViewInfo.append("\n" + activity.getString(R.string.overtime_info, overtimeGuesses))
         }
 
         var clicked = false

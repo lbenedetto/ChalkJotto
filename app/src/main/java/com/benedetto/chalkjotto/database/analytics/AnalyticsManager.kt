@@ -17,7 +17,8 @@ object AnalyticsManager {
                     "wordLength" to record.wordLength,
                     "numGuesses" to record.numGuesses,
                     "numSeconds" to record.numSeconds,
-                    "didWin" to record.didWin
+                    "didWin" to record.didWin,
+                    "foundAnagram" to record.foundAnagram
                 )
             )
             .addOnFailureListener { e ->

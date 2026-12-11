@@ -63,7 +63,7 @@ interface GameRecordDao {
         """
         SELECT MIN(numGuesses)
         FROM game_records
-        WHERE didWin = 1
+        WHERE foundAnagram = 1
           AND (:difficulty IS NULL OR difficulty = :difficulty)
           AND (:wordLength IS NULL OR wordLength = :wordLength)
     """
