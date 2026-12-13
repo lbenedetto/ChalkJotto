@@ -9,11 +9,15 @@ import com.benedetto.chalkjotto.definitions.Lesson
 import com.benedetto.chalkjotto.definitions.ScaleOnTouch
 import com.benedetto.chalkjotto.definitions.Sound
 
-fun showLessonDialog(lesson: Lesson, activity: Activity, onStart: () -> Unit) {
+fun showLessonDialog(lesson: Lesson, activity: Activity, onStart: () -> Unit) =
+    showPuzzleDialog(lesson.explanation(activity), activity, onStart)
+
+/** Explains a lesson or challenge, warns if it replaces a game in progress, and starts it on continue. */
+fun showPuzzleDialog(text: CharSequence, activity: Activity, onStart: () -> Unit) {
     val binding = DialogLessonBinding.inflate(activity.layoutInflater)
     val popupWindow = PopupDialog(activity, binding.root)
 
-    binding.tvLesson.text = lesson.explanation(activity)
+    binding.tvLesson.text = text
     if (DataManager.isGameInProgress) {
         binding.tvOverwriteExistingGame.visibility = View.VISIBLE
     }

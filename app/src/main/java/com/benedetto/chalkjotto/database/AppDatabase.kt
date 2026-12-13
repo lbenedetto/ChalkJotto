@@ -11,6 +11,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.benedetto.chalkjotto.database.achievement.Achievement
 import com.benedetto.chalkjotto.database.achievement.AchievementDao
 import com.benedetto.chalkjotto.database.achievement.AchievementId
+import com.benedetto.chalkjotto.database.challenge.SolvedChallenge
+import com.benedetto.chalkjotto.database.challenge.SolvedChallengeDao
 import com.benedetto.chalkjotto.database.gamerecord.GameRecord
 import com.benedetto.chalkjotto.database.gamerecord.GameRecordDao
 
@@ -22,11 +24,12 @@ class Converters {
     fun toAchievementId(value: String): AchievementId = AchievementId.valueOf(value)
 }
 
-@Database(entities = [GameRecord::class, Achievement::class], version = 3, exportSchema = false)
+@Database(entities = [GameRecord::class, Achievement::class, SolvedChallenge::class], version = 3, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun gameRecordDao(): GameRecordDao
     abstract fun achievementDao(): AchievementDao
+    abstract fun solvedChallengeDao(): SolvedChallengeDao
 
     companion object {
         @Volatile
@@ -50,6 +53,10 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 db.execSQL("ALTER TABLE `game_records` ADD COLUMN `foundAnagram` INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("UPDATE `game_records` SET `foundAnagram` = `didWin`")
+                db.execSQL("ALTER TABLE `game_records` ADD COLUMN `mode` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `solved_challenges` (`wordLength` INTEGER NOT NULL, `difficulty` INTEGER NOT NULL, `target` TEXT NOT NULL, `solvedAt` INTEGER NOT NULL, PRIMARY KEY(`wordLength`, `difficulty`, `target`))"
+                )
             }
         }
 

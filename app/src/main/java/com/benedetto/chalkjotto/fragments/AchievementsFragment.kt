@@ -55,6 +55,7 @@ import com.benedetto.chalkjotto.R
 import com.benedetto.chalkjotto.database.AppDatabase
 import com.benedetto.chalkjotto.database.achievement.Achievement
 import com.benedetto.chalkjotto.database.achievement.AchievementId
+import com.benedetto.chalkjotto.database.gamerecord.GameMode
 import com.benedetto.chalkjotto.definitions.AchievementCell
 import com.benedetto.chalkjotto.definitions.AchievementPopup
 import com.benedetto.chalkjotto.definitions.ChalkStars
@@ -124,7 +125,7 @@ private fun AchievementsScreen(unlocked: Set<Achievement>, fontFamily: FontFamil
         )
 
         SectionHeader(R.string.special, fontFamily)
-        SpecialRow(unlocked, fontFamily, onSelect = { selected = it })
+        SpecialGrid(unlocked, fontFamily, onSelect = { selected = it })
 
         AchievementId.entries.filter { !it.isUnique }.forEach { achievementId ->
             SectionHeader(achievementId.sectionTitle, fontFamily)
@@ -223,19 +224,37 @@ private fun AchievementGrid(
     }
 }
 
+private const val SPECIAL_COLUMNS = 4
+
+/** Unique achievements, wrapped into rows as wide as the length columns of the grids below. */
 @Composable
-private fun SpecialRow(
+private fun SpecialGrid(
     unlocked: Set<Achievement>,
     fontFamily: FontFamily,
     onSelect: (SelectedAchievement) -> Unit,
 ) {
-    val achievements = AchievementId.entries.filter { it.isUnique }
+    val rows = AchievementId.entries.filter { it.isUnique }
         .map { Achievement(it) }
+        .chunked(SPECIAL_COLUMNS)
 
+    Column(modifier = Modifier.padding(bottom = 16.dp)) {
+        rows.forEach { row ->
+            SpecialRow(row, unlocked, fontFamily, onSelect)
+        }
+    }
+}
+
+@Composable
+private fun SpecialRow(
+    achievements: List<Achievement>,
+    unlocked: Set<Achievement>,
+    fontFamily: FontFamily,
+    onSelect: (SelectedAchievement) -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 16.dp),
+            .padding(bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         achievements.forEach { achievement ->
@@ -265,6 +284,10 @@ private fun SpecialRow(
                 )
             }
         }
+        // keep cells the same width on a short last row
+        repeat(SPECIAL_COLUMNS - achievements.size) {
+            Spacer(modifier = Modifier.weight(1f))
+        }
     }
 }
 
@@ -292,11 +315,14 @@ private fun AchievementDetailsDialog(
         value = withContext(Dispatchers.IO) {
             val dao = AppDatabase.getInstance(context).gameRecordDao()
             when (id) {
-                AchievementId.FAST -> dao.getFastestTime(selected.difficulty, selected.length)
+                AchievementId.FAST -> dao.getFastestTime(selected.difficulty, selected.length, GameMode.CLASSIC)
                     ?.let { secondsToTimeDisplay(it) }
                     ?.let { MonoText(context.getString(R.string.achievement_best_time, it), it) }
-                AchievementId.EFFICIENT -> dao.getFewestGuesses(selected.difficulty, selected.length)
+                AchievementId.EFFICIENT -> dao.getFewestGuesses(selected.difficulty, selected.length, GameMode.CLASSIC)
                     ?.let { MonoText(context.getString(R.string.achievement_best_guesses, it)) }
+                AchievementId.CHALLENGE -> AppDatabase.getInstance(context).solvedChallengeDao()
+                    .solvedTargets(selected.length, selected.difficulty).size
+                    .let { MonoText(context.getString(R.string.achievement_challenges_solved, it)) }
                 else -> null
             }
         }

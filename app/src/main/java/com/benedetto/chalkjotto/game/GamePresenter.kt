@@ -99,15 +99,19 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
             val isValid = model.validWords.contains(guess.uppercase())
             if (isValid) {
                 val anagramFoundEarlier = model.gameState.isInOvertime()
-                if (!anagramFoundEarlier) model.numGuesses++
+                val allowNewGuesses = model.gameState.allowNewGuesses
+                // A board that blocks new guesses can only prove the letters, not which anagram is meant
+                val solves = guess == model.targetWord || (!allowNewGuesses && model.isAnagram(guess))
+                // Without new guesses, the counter tracks wrong attempts instead
+                if (!anagramFoundEarlier && (allowNewGuesses || !solves)) model.numGuesses++
                 when {
-                    guess == model.targetWord -> {
+                    solves -> {
                         view.refillUserInputFieldWithTiles()
                         model.isGameOver = true
                         pause()
                         exitToTitle(didWin = true)
                     }
-                    model.gameState.allowNewGuesses -> {
+                    allowNewGuesses -> {
                         model.gameState.guessedWords.add(guess)
                         if (!anagramFoundEarlier && model.gameState.isInOvertime()) {
                             val dao = AppDatabase.getInstance(view).achievementDao()
@@ -125,7 +129,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
                         model.clearEnteredWord()
                     }
                     else -> {
-                        if (DataManager.activeLesson != null) {
+                        if (DataManager.isPlayingPuzzle) {
                             Toast.makeText(view, R.string.lesson_no_new_guesses, Toast.LENGTH_SHORT).show()
                         }
                         view.setNumberOfGuesses(model.numGuesses)

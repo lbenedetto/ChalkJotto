@@ -10,7 +10,10 @@ import com.benedetto.chalkjotto.databinding.DialogGameOverBinding
 import com.benedetto.chalkjotto.database.achievement.AchievementManager
 import com.benedetto.chalkjotto.database.analytics.AnalyticsManager
 import com.benedetto.chalkjotto.database.AppDatabase
+import com.benedetto.chalkjotto.database.challenge.SolvedChallenge
+import com.benedetto.chalkjotto.database.gamerecord.GameMode
 import com.benedetto.chalkjotto.database.gamerecord.GameRecord
+import com.benedetto.chalkjotto.definitions.Challenges
 import com.benedetto.chalkjotto.definitions.DataManager
 import com.benedetto.chalkjotto.definitions.ScaleOnTouch
 import com.benedetto.chalkjotto.definitions.Sound.tapSound
@@ -35,20 +38,25 @@ class GameOverDialog(
         val binding = DialogGameOverBinding.inflate(activity.layoutInflater)
         val popupWindow = PopupDialog(activity, binding.root)
 
+        // Lessons and challenges can be replayed, so giving up must not give the answer away
+        val hideAnswer = !gameState.didWin && DataManager.isPlayingPuzzle
         val inputGuessWordLayout = binding.layoutInputGuessWord
         gameState.targetWord!!.toCharArray().forEach { character ->
             val tile = newBlankTile(activity)
-            tile.text = character.toString()
+            tile.text = if (hideAnswer) "?" else character.toString()
             inputGuessWordLayout.addView(tile)
         }
+        val challenge = DataManager.activeChallenge
+            ?.let { Challenges.parseKey(it) }
+            ?.takeIf { it.target == gameState.targetWord }
 
         // Persist game record and update record-breaking UI
         scope.launch(Dispatchers.IO) {
             val dao = AppDatabase.getInstance(activity).gameRecordDao()
             val foundAnagram = gameState.didWin || gameState.isInOvertime()
             if (foundAnagram && gameState.allowSettingRecords) {
-                val previousFewestGuesses = dao.getFewestGuesses(gameState.wordDifficulty, gameState.wordLength)
-                val previousFastestTime = dao.getFastestTime(gameState.wordDifficulty, gameState.wordLength)
+                val previousFewestGuesses = dao.getFewestGuesses(gameState.wordDifficulty, gameState.wordLength, GameMode.CLASSIC)
+                val previousFastestTime = dao.getFastestTime(gameState.wordDifficulty, gameState.wordLength, GameMode.CLASSIC)
 
                 if (previousFewestGuesses != null && previousFewestGuesses > gameState.numGuesses) {
                     activity.runOnUiThread {
@@ -85,7 +93,40 @@ class GameOverDialog(
                 }
             }
             val db = AppDatabase.getInstance(activity)
-            val newlyUnlocked = AchievementManager.checkAndUnlock(gameState, db.achievementDao())
+            val newlyUnlocked = AchievementManager.checkAndUnlock(gameState, db.achievementDao()).toMutableList()
+            if (challenge != null) {
+                // Challenge stats are kept apart from classic games; numGuesses counts wrong attempts here.
+                // Not uploaded to analytics, which only covers classic games.
+                if (gameState.didWin || gameState.numGuesses > 0) {
+                    dao.insert(
+                        GameRecord(
+                            timestamp = System.currentTimeMillis(),
+                            difficulty = challenge.difficulty,
+                            wordLength = challenge.wordLength,
+                            numGuesses = gameState.numGuesses,
+                            numSeconds = gameState.numSeconds,
+                            didWin = gameState.didWin,
+                            foundAnagram = gameState.didWin,
+                            mode = GameMode.CHALLENGE
+                        )
+                    )
+                }
+                if (gameState.didWin) {
+                    val solvedDao = db.solvedChallengeDao()
+                    solvedDao.insert(
+                        SolvedChallenge(
+                            wordLength = challenge.wordLength,
+                            difficulty = challenge.difficulty,
+                            target = challenge.target,
+                            solvedAt = System.currentTimeMillis()
+                        )
+                    )
+                    val solvedCount = solvedDao.solvedTargets(challenge.wordLength, challenge.difficulty).size
+                    newlyUnlocked += AchievementManager.checkChallenges(
+                        challenge.wordLength, challenge.difficulty, solvedCount, db.achievementDao()
+                    )
+                }
+            }
             if (newlyUnlocked.isNotEmpty()) {
                 AchievementPopup.enqueue(newlyUnlocked)
             }
@@ -97,11 +138,26 @@ class GameOverDialog(
             if (luckyWin) {
                 R.string.lucky
             } else {
-                if (gameState.didWin) R.string.win else R.string.lose
+                when {
+                    gameState.didWin -> R.string.win
+                    hideAnswer -> R.string.puzzle_lose
+                    else -> R.string.lose
+                }
             }
         )
+        val time = secondsToTimeDisplay(gameState.numSeconds)
         binding.textViewInfo.text =
-            if (gameState.didWin) {
+            if (hideAnswer) {
+                // On boards that block new guesses, numGuesses counts wrong attempts
+                val attempts = when {
+                    gameState.numGuesses == 0L -> activity.getString(R.string.puzzle_gave_up_without_trying)
+                    gameState.allowNewGuesses -> activity.getString(R.string.gave_up, gameState.numGuesses, time)
+                    else -> activity.getString(R.string.puzzle_gave_up, gameState.numGuesses, time)
+                }
+                attempts + "\n" + activity.getString(R.string.puzzle_gave_up_hidden)
+            } else if (gameState.didWin && !gameState.allowNewGuesses) {
+                activity.getString(R.string.puzzle_win_info, gameState.numGuesses, time)
+            } else if (gameState.didWin) {
                 if (luckyWin)
                     activity.getString(R.string.lucky_message, oddsOfLuckyWin)
                 else

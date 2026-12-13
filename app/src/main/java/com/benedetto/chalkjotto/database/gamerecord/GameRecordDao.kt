@@ -31,9 +31,10 @@ interface GameRecordDao {
         FROM game_records
         WHERE (:difficulty IS NULL OR difficulty = :difficulty)
           AND (:wordLength IS NULL OR wordLength = :wordLength)
+          AND mode = :mode
     """
     )
-    suspend fun getSummary(difficulty: Int?, wordLength: Int?): StatsSummary
+    suspend fun getSummary(difficulty: Int?, wordLength: Int?, mode: Int): StatsSummary
 
     @Query(
         """
@@ -42,22 +43,25 @@ interface GameRecordDao {
         WHERE didWin = 1
           AND (:difficulty IS NULL OR difficulty = :difficulty)
           AND (:wordLength IS NULL OR wordLength = :wordLength)
+          AND mode = :mode
         GROUP BY numGuesses
         ORDER BY numGuesses ASC
     """
     )
-    suspend fun getGuessHistogram(difficulty: Int?, wordLength: Int?): List<GuessHistogramEntry>
+    suspend fun getGuessHistogram(difficulty: Int?, wordLength: Int?, mode: Int): List<GuessHistogramEntry>
 
     @Query(
         """
         SELECT * FROM game_records
         WHERE (:difficulty IS NULL OR difficulty = :difficulty)
           AND (:wordLength IS NULL OR wordLength = :wordLength)
+          AND mode = :mode
+          AND (:winsOnly = 0 OR didWin = 1)
         ORDER BY timestamp DESC
         LIMIT 50
     """
     )
-    suspend fun getRecentRecords(difficulty: Int?, wordLength: Int?): List<GameRecord>
+    suspend fun getRecentRecords(difficulty: Int?, wordLength: Int?, mode: Int, winsOnly: Boolean): List<GameRecord>
 
     @Query(
         """
@@ -66,9 +70,10 @@ interface GameRecordDao {
         WHERE foundAnagram = 1
           AND (:difficulty IS NULL OR difficulty = :difficulty)
           AND (:wordLength IS NULL OR wordLength = :wordLength)
+          AND mode = :mode
     """
     )
-    suspend fun getFewestGuesses(difficulty: Int?, wordLength: Int?): Long?
+    suspend fun getFewestGuesses(difficulty: Int?, wordLength: Int?, mode: Int): Long?
 
     @Query(
         """
@@ -77,9 +82,10 @@ interface GameRecordDao {
         WHERE didWin = 1
           AND (:difficulty IS NULL OR difficulty = :difficulty)
           AND (:wordLength IS NULL OR wordLength = :wordLength)
+          AND mode = :mode
     """
     )
-    suspend fun getFastestTime(difficulty: Int?, wordLength: Int?): Long?
+    suspend fun getFastestTime(difficulty: Int?, wordLength: Int?, mode: Int): Long?
 
     @Query("SELECT COUNT(*) FROM game_records WHERE didWin = 1")
     suspend fun getWinCount(): Int

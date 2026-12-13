@@ -11,6 +11,8 @@ object DataManager {
     private const val PREFERRED_WORD_LENGTH = "wordLength"
     private const val PREFERRED_DIFFICULTY = "difficulty"
     private const val ACTIVE_LESSON = "activeLesson"
+    private const val ACTIVE_CHALLENGE = "activeChallenge"
+    private const val ACTIVE_FRIEND_CHALLENGE = "activeFriendChallenge"
     private const val HAS_SEEN_TUTORIAL = "hasSeenTutorial"
     private const val HAS_SEEN_RATING_PROMPT = "hasSeenRatingPrompt"
     private const val VIBRATION_ENABLED = "vibrationEnabled"
@@ -88,6 +90,20 @@ object DataManager {
     var activeLesson: String?
         get() = prefs.getString(ACTIVE_LESSON, null)
         set(value) = put(ACTIVE_LESSON, value)
+
+    /** [Challenge.key] of the challenge being played, if any. */
+    var activeChallenge: String?
+        get() = prefs.getString(ACTIVE_CHALLENGE, null)
+        set(value) = put(ACTIVE_CHALLENGE, value)
+
+    /** A board shared by a friend; the link can be opened again. */
+    var activeFriendChallenge: Boolean
+        get() = prefs.getBoolean(ACTIVE_FRIEND_CHALLENGE, false)
+        set(value) = put(ACTIVE_FRIEND_CHALLENGE, if (value) true else null)
+
+    /** A lesson, challenge or friend challenge: replayable, so the answer is never revealed. */
+    val isPlayingPuzzle: Boolean
+        get() = activeLesson != null || activeChallenge != null || activeFriendChallenge
 
     fun hasCompletedLesson(lesson: String): Boolean {
         return prefs.getBoolean("LESSON_$lesson", false)
@@ -178,6 +194,7 @@ object DataManager {
             is Int -> putInt(key, value)
             is Long -> putLong(key, value)
             is String -> putString(key, value)
+            null -> remove(key)
         }
     }
 }

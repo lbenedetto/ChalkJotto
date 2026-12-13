@@ -17,7 +17,7 @@
 	<string name="resume">Resume</string>
 	<string name="new_game">New Game</string>
 	<string name="word_length">Word Length</string>
-	<string name="word_difficulty">Word Difficulty</string>
+	<string name="word_difficulty">Difficulty</string>
 	<string name="continueToGame">Continue</string>
 	<string name="challenge_a_friend">Challenge a friend</string>
 	<string name="accept_challenge">Accept challenge</string>
@@ -52,6 +52,11 @@
 	<string name="overtime_info">Plus %1$d guesses after finding the letters</string>
 	<string name="gave_up">You gave up after %1$d guesses in %2$s</string>
 	<string name="lucky_message">You guessed the secret word on your first try. There\'s only a 1 in %1$d chance of that happening</string>
+	<string name="puzzle_lose">Stumped?</string>
+	<string name="puzzle_win_info">Solved with %1$d wrong guesses in %2$s</string>
+	<string name="puzzle_gave_up">You gave up after %1$d wrong guesses in %2$s</string>
+	<string name="puzzle_gave_up_hidden">No spoilers! You may see this challenge again some day.</string>
+	<string name="puzzle_gave_up_without_trying">Did you even try?</string>
 	<string name="gave_up_without_trying">But you probably don\'t care since you didn\'t even try</string>
 	<string name="show_tutorial">Show Tutorial</string>
 	<string name="vibration">Keyboard Vibration</string>
@@ -87,12 +92,13 @@
 	<string name="lesson_overlap_explanation">When the score of two guesses adds up to more than the number of letters in the secret word, the letters both guesses have in common are in the secret word. For example, if two guesses score 3 each and the word is only 4 letters long, you know those two guesses must have at least two letters in common.</string>
 	<string name="lesson_chain">Chain three clues together</string>
 	<string name="lesson_chain_explanation">Sometimes, none of your guesses will be enough to concretely prove anything on their own. But just like in Sudoko, you can make an assumption and follow through the logical chain to see if it holds up. If it leads to a score that contradicts a clue, the assumption is wrong, and its opposite is a fact.</string>
-	<string name="lesson_mastery_1">Final exam I</string>
-	<string name="lesson_mastery_2">Final exam II</string>
-	<string name="lesson_mastery_3">Final exam III</string>
-	<string name="lesson_mastery_explanation">Prove your mastery. No single clue gives anything away here, so you will have to combine everything you have learned. Every letter can be proven, so don\'t guess until you are sure.</string>
 	<string name="lesson_overwrite_existing_game">You have a game in progress. Starting this lesson will delete that game.</string>
 	<string name="lesson_no_new_guesses">Everything you need is already on the board</string>
+	<string name="challenge">Challenge</string>
+	<string name="challenge_explanation">A board of guesses has already been played. Every letter of the secret word can be proven from these clues alone, so you can\'t make new guesses. Deduce the word, then enter it.</string>
+	<string name="challenge_progress">Solved %1$d of %2$d %3$s challenges with %4$d letters.</string>
+	<string name="challenge_all_solved">You have solved them all! This one is a replay.</string>
+	<string name="challenge_unavailable">No challenges available for this word length</string>
 	<string name="lesson_no_new_guesses_explanation">You can\'t make new guesses in this lesson. Everything you need to solve it is already on the board.</string>
 	<string name="show_lesson">Show Lesson</string>
 	<string name="got_it">Got it</string>
@@ -109,6 +115,12 @@
     <string name="stats_time_trend">Time Trend</string>
     <string name="stats_guesses_chart_title">Guesses Trend</string>
     <string name="stats_chart_histogram">Guesses Histogram</string>
+    <string name="filter_mode">Mode</string>
+    <string name="stats_hide_losses">Hide losses</string>
+    <string name="mode_classic">Classic</string>
+    <string name="stats_avg_wrong_guesses">Avg Wrong Guesses</string>
+    <string name="stats_wrong_guesses_chart_title">Wrong Guesses Trend</string>
+    <string name="stats_wrong_guesses_histogram">Wrong Guesses Histogram</string>
     <string name="stats_no_data">No data yet</string>
     <string name="achievements_title">Achievements</string>
     <string name="settings">Settings</string>
@@ -132,12 +144,6 @@
 	<string name="achievement_lesson_6_long">Optimal strategy is left as an exercise for the reader</string>
 	<string name="achievement_lesson_7_short">Complete Lesson\u00A07</string>
 	<string name="achievement_lesson_7_long">If you\'re still struggling, try being smarter</string>
-	<string name="achievement_lesson_8_short">Complete Lesson\u00A08</string>
-	<string name="achievement_lesson_8_long">Top of the class</string>
-	<string name="achievement_lesson_9_short">Complete Lesson\u00A09</string>
-	<string name="achievement_lesson_9_long">Valedictorian</string>
-	<string name="achievement_lesson_10_short">Complete Lesson\u00A010</string>
-	<string name="achievement_lesson_10_long">Jotto grandmaster</string>
 	<string name="achievement_win_title">Win</string>
 	<string name="achievement_win_normal_4_short">First Blood</string>
 	<string name="achievement_win_normal_5_short">Getting Started</string>
@@ -187,6 +193,25 @@
 	<string name="achievement_efficient_hard_long">Win a Hard %1$d-Letter game in %2$d guesses or fewer</string>
 	<string name="achievement_efficient_insane_long">Win an Insane %1$d-Letter game in %2$d guesses or fewer</string>
 
+	<string name="achievement_challenge_title">Solve Challenges</string>
+	<string name="achievement_challenge_normal_4_short">Code Cadet</string>
+	<string name="achievement_challenge_normal_5_short">Code Breaker</string>
+	<string name="achievement_challenge_normal_6_short">Code Cracker</string>
+	<string name="achievement_challenge_normal_7_short">Code Master</string>
+	<string name="achievement_challenge_hard_4_short">Cipher Cadet</string>
+	<string name="achievement_challenge_hard_5_short">Cipher Breaker</string>
+	<string name="achievement_challenge_hard_6_short">Cipher Cracker</string>
+	<string name="achievement_challenge_hard_7_short">Cipher Master</string>
+	<string name="achievement_challenge_insane_4_short">Enigma Cadet</string>
+	<string name="achievement_challenge_insane_5_short">Enigma Breaker</string>
+	<string name="achievement_challenge_insane_6_short">Enigma Cracker</string>
+	<string name="achievement_challenge_insane_7_short">Enigma Master</string>
+	<plurals name="achievement_challenge_long">
+		<item quantity="one">Solve %1$d %2$s %3$d-Letter challenge</item>
+		<item quantity="other">Solve %1$d %2$s %3$d-Letter challenges</item>
+	</plurals>
+	<string name="achievement_challenges_solved">Solved so far: %1$d</string>
+
 	<string name="special">Special</string>
 	<string name="achievement_unlocked">Achievement Unlocked</string>
 	<string name="achievement_tutorial_requirement">Read the tutorial</string>
@@ -197,9 +222,6 @@
 	<string name="achievement_lesson_5_requirement">Complete Lesson\u00A05</string>
 	<string name="achievement_lesson_6_requirement">Complete Lesson\u00A06</string>
 	<string name="achievement_lesson_7_requirement">Complete Lesson\u00A07</string>
-	<string name="achievement_lesson_8_requirement">Complete Lesson\u00A08</string>
-	<string name="achievement_lesson_9_requirement">Complete Lesson\u00A09</string>
-	<string name="achievement_lesson_10_requirement">Complete Lesson\u00A010</string>
 	<string name="achievement_lucky_requirement">Win a game with your first guess</string>
 	<string name="achievement_give_up_requirement">Give up a game after making a guess and marking at least one letter</string>
 	<string name="achievement_locked">Locked</string>

@@ -30,6 +30,10 @@ import com.benedetto.chalkjotto.definitions.Sound.tapSound
 import com.benedetto.chalkjotto.game.GameActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.benedetto.chalkjotto.database.gamerecord.GameMode
+import android.widget.Toast
+import com.benedetto.chalkjotto.dialogs.showPuzzleDialog
 import java.util.Locale
 
 private const val MIN_WORD_LENGTH = 4
@@ -42,6 +46,7 @@ class TitleFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         startGame = registerForActivityResult(GameActivity.Contract()) {
+            DataManager.activeChallenge = null
             (requireActivity() as MainActivity).goToFragment(it.destination)
         }
 
@@ -60,6 +65,8 @@ class TitleFragment : Fragment() {
         // TODO: Add a way to create challenge with a custom word
         binding.buttonNewGame.setOnClickListener {
             DataManager.activeLesson = null
+            DataManager.activeChallenge = null
+            DataManager.activeFriendChallenge = false
             if (DataManager.hasSeenTutorial) {
                 startGame.launch(null)
             } else {
@@ -67,6 +74,12 @@ class TitleFragment : Fragment() {
             }
         }
         binding.buttonNewGame.setOnTouchListener(ScaleOnTouch + PenClickOnTouch)
+
+        binding.buttonChallenge.setOnClickListener {
+            tapSound()
+            offerChallenge()
+        }
+        binding.buttonChallenge.setOnTouchListener(ScaleOnTouch)
 
         binding.buttonHelp.setOnClickListener {
             tapSound()
@@ -219,7 +232,7 @@ class TitleFragment : Fragment() {
         val difficulties = listOf(0, 1, 2)
         val lengths = listOf(4, 5, 6, 7)
         val candidates = mutableListOf<Achievement>()
-        for (id in listOf(AchievementId.WIN, AchievementId.FAST, AchievementId.EFFICIENT)) {
+        for (id in listOf(AchievementId.WIN, AchievementId.FAST, AchievementId.EFFICIENT, AchievementId.CHALLENGE)) {
             for (d in difficulties) {
                 for (l in lengths) {
                     if (id.isTiered) {
@@ -243,13 +256,48 @@ class TitleFragment : Fragment() {
         }
     }
 
+    /** Picks a random unsolved board for the current length and difficulty, explains it, then starts it. */
+    private fun offerChallenge() {
+        val activity = requireActivity() as MainActivity
+        val wordLength = DataManager.wordLength
+        val difficulty = DataManager.difficulty
+        viewLifecycleOwner.lifecycleScope.launch {
+            val [boards, solved] = withContext(Dispatchers.IO) {
+                val boards = Challenges.forLength(activity.resources, wordLength)?.all(difficulty).orEmpty()
+                val solved = AppDatabase.getInstance(activity).solvedChallengeDao()
+                    .solvedTargets(wordLength, difficulty).toSet()
+                boards to solved
+            }
+            if (boards.isEmpty()) {
+                Toast.makeText(activity, R.string.challenge_unavailable, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val unsolved = boards.filter { it.target !in solved }
+            val challenge = (unsolved.ifEmpty { boards }).random()
+            val difficultyName = getString(Difficulty.entries[difficulty].displayName)
+            val text = buildString {
+                append(getString(R.string.challenge_explanation))
+                append("\n\n")
+                append(getString(R.string.challenge_progress, boards.size - unsolved.size, boards.size, difficultyName, wordLength))
+                if (unsolved.isEmpty()) append("\n\n").append(getString(R.string.challenge_all_solved))
+            }
+            showPuzzleDialog(text, activity) {
+                DataManager.activeLesson = null
+                DataManager.activeFriendChallenge = false
+                DataManager.activeChallenge = challenge.key
+                DataManager.gameState = challenge.newGameState()
+                startGame.launch(null)
+            }
+        }
+    }
+
     private fun updateReadouts() {
         val difficulty = DataManager.difficulty
         val wordLength = DataManager.wordLength
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val dao = AppDatabase.getInstance(requireContext()).gameRecordDao()
-            val fewest = dao.getFewestGuesses(difficulty, wordLength)
-            val fastest = dao.getFastestTime(difficulty, wordLength)
+            val fewest = dao.getFewestGuesses(difficulty, wordLength, GameMode.CLASSIC)
+            val fastest = dao.getFastestTime(difficulty, wordLength, GameMode.CLASSIC)
             launch(Dispatchers.Main) {
                 binding.textViewFewestGuesses.text = fewest?.toString() ?: "?"
                 binding.textViewFastestTime.text =

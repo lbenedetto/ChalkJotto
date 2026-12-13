@@ -44,6 +44,8 @@ class LearnFragment : Fragment() {
 
     private fun startLesson(lesson: Lesson) {
         DataManager.activeLesson = lesson.id
+        DataManager.activeChallenge = null
+        DataManager.activeFriendChallenge = false
         DataManager.gameState = lesson.newGameState()
         startGame.launch(null)
     }

@@ -110,6 +110,8 @@ class AcceptChallengeFragment : Fragment() {
         binding.buttonAcceptChallenge.setOnClickListener {
             gameState.sanitize()
             DataManager.activeLesson = null
+            DataManager.activeChallenge = null
+            DataManager.activeFriendChallenge = true
             if (sharingDeductions || sharingGuesses) {
                 gameState.allowSettingRecords = false
             }

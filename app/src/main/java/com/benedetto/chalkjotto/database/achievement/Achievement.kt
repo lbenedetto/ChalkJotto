@@ -2,6 +2,8 @@ package com.benedetto.chalkjotto.database.achievement
 
 import android.content.Context
 import androidx.room.Entity
+import com.benedetto.chalkjotto.R
+import com.benedetto.chalkjotto.definitions.Difficulty
 import com.benedetto.chalkjotto.definitions.secondsToTimeDisplay
 import com.benedetto.chalkjotto.game.GameState
 
@@ -22,6 +24,10 @@ data class Achievement(
 
     fun longDescription(context: Context): String = if (id.isUnique) {
         context.getString(id.longDescription)
+    } else if (id == AchievementId.CHALLENGE) {
+        val count = id.threshold(difficulty, length, tier).toInt()
+        val difficultyName = context.getString(Difficulty.entries[difficulty].displayName)
+        context.resources.getQuantityString(R.plurals.achievement_challenge_long, count, count, difficultyName, length)
     } else {
         context.getString(id.longDescriptions[difficulty], length, thresholdTime ?: id.threshold(difficulty, length, tier))
     }

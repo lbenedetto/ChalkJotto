@@ -206,6 +206,19 @@
         android:src="@drawable/new_game"
         android:text="@string/new_game"
         android:textSize="@dimen/large_text"
+        app:layout_constraintBottom_toTopOf="@+id/buttonChallenge"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <com.benedetto.chalkjotto.views.ChalkButton
+        android:id="@+id/buttonChallenge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:src="@drawable/new_game"
+        android:text="@string/challenge"
+        android:textSize="@dimen/large_text"
         app:layout_constraintBottom_toTopOf="@+id/buttonHelp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.5"

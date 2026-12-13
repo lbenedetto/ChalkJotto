@@ -1,0 +1,13 @@
+[package]
+name = "challenge-gen"
+version = "0.1.0"
+edition = "2021"
+description = "Generates ChalkJotto challenge boards: a target plus a few scored guesses from which every letter can be proven"
+
+[dependencies]
+crc32fast = "1"
+rayon = "1"
+
+[profile.release]
+opt-level = 3
+debug = false

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.benedetto.chalkjotto.database.AppDatabase
+import com.benedetto.chalkjotto.database.gamerecord.GameMode
 import com.benedetto.chalkjotto.database.gamerecord.GameRecord
 import com.benedetto.chalkjotto.database.gamerecord.GuessHistogramEntry
 import kotlinx.coroutines.Dispatchers
@@ -44,9 +45,13 @@ class StatsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val difficulty = MutableStateFlow<Int?>(null)
     private val wordLength = MutableStateFlow<Int?>(null)
+    private val mode = MutableStateFlow(GameMode.CLASSIC)
+    private val hideLosses = MutableStateFlow(false)
 
     val selectedDifficulty: Int? get() = difficulty.value
     val selectedWordLength: Int? get() = wordLength.value
+    val selectedMode: Int get() = mode.value
+    val lossesHidden: Boolean get() = hideLosses.value
 
     private val dao = AppDatabase.getInstance(application).gameRecordDao()
 
@@ -62,6 +67,17 @@ class StatsViewModel(application: Application) : AndroidViewModel(application) {
         refresh()
     }
 
+    /** Trend charts only: totals, win rate and averages always cover every game. */
+    fun setHideLosses(value: Boolean) {
+        hideLosses.value = value
+        refresh()
+    }
+
+    fun setMode(value: Int) {
+        mode.value = value
+        refresh()
+    }
+
     fun setWordLength(value: Int?) {
         wordLength.value = value
         refresh()
@@ -70,10 +86,12 @@ class StatsViewModel(application: Application) : AndroidViewModel(application) {
     private fun refresh() {
         val d = difficulty.value
         val l = wordLength.value
+        val m = mode.value
+        val winsOnly = hideLosses.value
         viewModelScope.launch(Dispatchers.IO) {
-            val summary = dao.getSummary(d, l)
-            val histogram = dao.getGuessHistogram(d, l)
-            val trend = dao.getRecentRecords(d, l).reversed()
+            val summary = dao.getSummary(d, l, m)
+            val histogram = dao.getGuessHistogram(d, l, m)
+            val trend = dao.getRecentRecords(d, l, m, winsOnly).reversed()
             val winRatePct =
                 if (summary.totalGames > 0) (summary.wins * 100) / summary.totalGames else 0
             _uiState.value = StatsUiState(

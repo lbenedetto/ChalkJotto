@@ -73,27 +73,6 @@ enum class AchievementId(
         requirement = R.string.achievement_lesson_7_requirement,
         baseDrawable = R.drawable.achievement_win
     ),
-    COMPLETE_LESSON_8(
-        isUnique = true,
-        shortDescription = R.string.achievement_lesson_8_short,
-        longDescription = R.string.achievement_lesson_8_long,
-        requirement = R.string.achievement_lesson_8_requirement,
-        baseDrawable = R.drawable.achievement_win
-    ),
-    COMPLETE_LESSON_9(
-        isUnique = true,
-        shortDescription = R.string.achievement_lesson_9_short,
-        longDescription = R.string.achievement_lesson_9_long,
-        requirement = R.string.achievement_lesson_9_requirement,
-        baseDrawable = R.drawable.achievement_win
-    ),
-    COMPLETE_LESSON_10(
-        isUnique = true,
-        shortDescription = R.string.achievement_lesson_10_short,
-        longDescription = R.string.achievement_lesson_10_long,
-        requirement = R.string.achievement_lesson_10_requirement,
-        baseDrawable = R.drawable.achievement_win
-    ),
     LUCKY(
         isUnique = true,
         shortDescription = R.string.achievement_lucky_short,
@@ -209,6 +188,34 @@ enum class AchievementId(
             /* hard */   arrayOf(arrayOf(11, 9, 7), arrayOf(10, 8, 6), arrayOf(12, 9, 6), arrayOf(12, 9, 6)),
             /* insane */ arrayOf(arrayOf(12, 10, 8), arrayOf(11, 9, 7), arrayOf(13, 10, 7), arrayOf(13, 10, 7)),
         ),
+    ),
+    CHALLENGE(
+        isUnique = false,
+        shortDescriptions = arrayOf(
+            arrayOf(
+                R.string.achievement_challenge_normal_4_short,
+                R.string.achievement_challenge_normal_5_short,
+                R.string.achievement_challenge_normal_6_short,
+                R.string.achievement_challenge_normal_7_short
+            ),
+            arrayOf(
+                R.string.achievement_challenge_hard_4_short,
+                R.string.achievement_challenge_hard_5_short,
+                R.string.achievement_challenge_hard_6_short,
+                R.string.achievement_challenge_hard_7_short
+            ),
+            arrayOf(
+                R.string.achievement_challenge_insane_4_short,
+                R.string.achievement_challenge_insane_5_short,
+                R.string.achievement_challenge_insane_6_short,
+                R.string.achievement_challenge_insane_7_short
+            ),
+        ),
+        // TODO: dedicated art; reuses the win badge for now
+        baseDrawable = R.drawable.achievement_win,
+        sectionTitle = R.string.achievement_challenge_title,
+        // challenges solved (more is better), keyed by [difficulty][wordLength - 4][tier]
+        thresholds = Array(3) { Array(4) { arrayOf(1, 10, 50) } },
     ),
     ;
 

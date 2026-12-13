@@ -11,6 +11,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import com.benedetto.chalkjotto.BuildConfig
 import com.benedetto.chalkjotto.databinding.FragmentStatsBinding
+import com.benedetto.chalkjotto.database.gamerecord.GameMode
 import com.benedetto.chalkjotto.database.gamerecord.GameRecord
 import com.benedetto.chalkjotto.database.gamerecord.GuessHistogramEntry
 import com.benedetto.chalkjotto.definitions.ScaleOnTouch
@@ -81,6 +82,8 @@ class StatsFragment : Fragment() {
         setupCharts()
         updateDiffHighlight(viewModel.selectedDifficulty)
         updateLenHighlight(viewModel.selectedWordLength)
+        updateModeHighlight(viewModel.selectedMode)
+        binding.chipHideLosses.alpha = if (viewModel.lossesHidden) 1.0f else 0.5f
 
         if (BuildConfig.DEBUG) {
             binding.tvTitle.setOnLongClickListener {
@@ -123,6 +126,22 @@ class StatsFragment : Fragment() {
         )
     }
 
+    private val modeChips by lazy {
+        listOf(
+            binding.chipModeClassic to GameMode.CLASSIC,
+            binding.chipModeChallenge to GameMode.CHALLENGE
+        )
+    }
+
+    /** Challenge boards block new guesses, so their guess counts are wrong attempts. */
+    private fun updateModeHighlight(selected: Int) {
+        modeChips.forEach { (chip, value) -> chip.alpha = if (value == selected) 1.0f else 0.5f }
+        val challenge = selected == GameMode.CHALLENGE
+        binding.tvLabelAvgGuesses.setText(if (challenge) R.string.stats_avg_wrong_guesses else R.string.stats_avg_guesses)
+        binding.tvGuessesChartTitle.setText(if (challenge) R.string.stats_wrong_guesses_chart_title else R.string.stats_guesses_chart_title)
+        binding.tvGuessesHistogramTitle.setText(if (challenge) R.string.stats_wrong_guesses_histogram else R.string.stats_chart_histogram)
+    }
+
     private fun updateDiffHighlight(selected: Int?) {
         diffChips.forEach { (chip, value) -> chip.alpha = if (value == selected) 1.0f else 0.5f }
     }
@@ -132,6 +151,23 @@ class StatsFragment : Fragment() {
     }
 
     private fun setupFilterChips() {
+        binding.chipHideLosses.setOnTouchListener(ScaleOnTouch)
+        binding.chipHideLosses.setOnClickListener {
+            tapSound()
+            val hide = !viewModel.lossesHidden
+            viewModel.setHideLosses(hide)
+            binding.chipHideLosses.alpha = if (hide) 1.0f else 0.5f
+        }
+
+        modeChips.forEach { (chip, value) ->
+            chip.setOnTouchListener(ScaleOnTouch)
+            chip.setOnClickListener {
+                tapSound()
+                viewModel.setMode(value)
+                updateModeHighlight(value)
+            }
+        }
+
         diffChips.forEach { (chip, value) ->
             chip.setOnTouchListener(ScaleOnTouch)
             chip.setOnClickListener {
@@ -276,6 +312,7 @@ class StatsFragment : Fragment() {
     }
 
     private fun updateHistogramChart(histogram: List<GuessHistogramEntry>) {
+        showChart(binding.barChartGuesses, binding.tvNoDataHistogram, histogram.isNotEmpty())
         if (histogram.isEmpty()) return
         viewLifecycleOwner.lifecycleScope.launch {
             histogramProducer.runTransaction {
@@ -289,7 +326,14 @@ class StatsFragment : Fragment() {
         }
     }
 
+    /** An empty model can't be drawn, so an empty chart is swapped for a "no data" label instead of keeping stale points. */
+    private fun showChart(chart: View, noData: View, hasData: Boolean) {
+        chart.visibility = if (hasData) View.VISIBLE else View.INVISIBLE
+        noData.visibility = if (hasData) View.GONE else View.VISIBLE
+    }
+
     private fun updateGuessesTrendChart(records: List<GameRecord>, trend: LinearTrend?) {
+        showChart(binding.lineChartGuesses, binding.tvNoDataGuesses, records.isNotEmpty())
         if (records.isEmpty()) return
         viewLifecycleOwner.lifecycleScope.launch {
             guessesProducer.runTransaction {
@@ -306,6 +350,7 @@ class StatsFragment : Fragment() {
     }
 
     private fun updateTimeTrendChart(records: List<GameRecord>, trend: LinearTrend?) {
+        showChart(binding.lineChartTime, binding.tvNoDataTime, records.isNotEmpty())
         if (records.isEmpty()) return
         viewLifecycleOwner.lifecycleScope.launch {
             timeProducer.runTransaction {

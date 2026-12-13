@@ -37,6 +37,47 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
+            <!-- Filter row: game mode chips -->
+            <TextView
+                android:id="@+id/tvFilterModeLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:text="@string/filter_mode"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:paddingBottom="4dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tvTitle" />
+
+            <TextView
+                android:id="@+id/chipModeClassic"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/button_height"
+                android:background="?attr/chalkButton"
+                android:gravity="center"
+                android:text="@string/mode_classic"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:layout_marginEnd="4dp"
+                app:layout_constraintEnd_toStartOf="@id/chipModeChallenge"
+                app:layout_constraintHorizontal_chainStyle="spread"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tvFilterModeLabel" />
+
+            <TextView
+                android:id="@+id/chipModeChallenge"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/button_height"
+                android:background="?attr/chalkButton"
+                android:gravity="center"
+                android:text="@string/challenge"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@id/chipModeClassic"
+                app:layout_constraintTop_toBottomOf="@id/tvFilterModeLabel" />
+
             <!-- Filter row: difficulty chips -->
             <TextView
                 android:id="@+id/tvFilterDifficultyLabel"
@@ -46,9 +87,10 @@
                 android:textColor="@color/white"
                 android:textSize="12sp"
                 android:paddingBottom="4dp"
+                android:layout_marginTop="8dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tvTitle" />
+                app:layout_constraintTop_toBottomOf="@id/chipModeClassic" />
 
             <TextView
                 android:id="@+id/chipDiffAll"
@@ -300,6 +342,21 @@
                 app:layout_constraintStart_toEndOf="@id/tvLabelAvgGuesses"
                 app:layout_constraintTop_toBottomOf="@id/tvAvgTime" />
 
+            <!-- Toggle: leave losses out of the trend charts -->
+            <TextView
+                android:id="@+id/chipHideLosses"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/button_height"
+                android:layout_marginTop="16dp"
+                android:background="?attr/chalkButton"
+                android:gravity="center"
+                android:text="@string/stats_hide_losses"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tvLabelPlayed" />
+
             <!-- Time trend line chart -->
             <TextView
                 android:id="@+id/tvTimeTrendTitle"
@@ -312,7 +369,7 @@
                 android:textSize="@dimen/slightly_larger_text"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/tvLabelPlayed" />
+                app:layout_constraintTop_toBottomOf="@id/chipHideLosses" />
 
             <com.patrykandpatrick.vico.views.cartesian.CartesianChartView
                 android:id="@+id/lineChartTime"
@@ -367,6 +424,45 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvGuessesHistogramTitle" />
 
+
+            <TextView
+                android:id="@+id/tvNoDataTime"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:gravity="center"
+                android:text="@string/stats_no_data"
+                android:textColor="@color/white"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@id/lineChartTime"
+                app:layout_constraintEnd_toEndOf="@id/lineChartTime"
+                app:layout_constraintStart_toStartOf="@id/lineChartTime"
+                app:layout_constraintTop_toTopOf="@id/lineChartTime" />
+
+            <TextView
+                android:id="@+id/tvNoDataGuesses"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:gravity="center"
+                android:text="@string/stats_no_data"
+                android:textColor="@color/white"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@id/lineChartGuesses"
+                app:layout_constraintEnd_toEndOf="@id/lineChartGuesses"
+                app:layout_constraintStart_toStartOf="@id/lineChartGuesses"
+                app:layout_constraintTop_toTopOf="@id/lineChartGuesses" />
+
+            <TextView
+                android:id="@+id/tvNoDataHistogram"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:gravity="center"
+                android:text="@string/stats_no_data"
+                android:textColor="@color/white"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@id/barChartGuesses"
+                app:layout_constraintEnd_toEndOf="@id/barChartGuesses"
+                app:layout_constraintStart_toStartOf="@id/barChartGuesses"
+                app:layout_constraintTop_toTopOf="@id/barChartGuesses" />
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

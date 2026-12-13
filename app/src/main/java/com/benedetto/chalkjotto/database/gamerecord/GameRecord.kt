@@ -4,6 +4,12 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+/** Which rules a [GameRecord] was played under; stats and records never mix modes. */
+object GameMode {
+    const val CLASSIC = 0
+    const val CHALLENGE = 1
+}
+
 @Entity(tableName = "game_records")
 data class GameRecord(
     @PrimaryKey(autoGenerate = true)
@@ -15,5 +21,7 @@ data class GameRecord(
     val numSeconds: Long,
     val didWin: Boolean,    // guessed the exact word
     @ColumnInfo(defaultValue = "0")
-    val foundAnagram: Boolean = didWin
+    val foundAnagram: Boolean = didWin,
+    @ColumnInfo(defaultValue = "0")
+    val mode: Int = GameMode.CLASSIC
 )

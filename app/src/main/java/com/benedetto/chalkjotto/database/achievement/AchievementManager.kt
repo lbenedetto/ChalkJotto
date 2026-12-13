@@ -39,6 +39,17 @@ object AchievementManager {
             .lastOrNull()
     }
 
+    /** Unlocks every CHALLENGE tier reached by having solved [solvedCount] boards of this length and difficulty. */
+    suspend fun checkChallenges(wordLength: Int, difficulty: Int, solvedCount: Int, dao: AchievementDao): List<Achievement> {
+        val id = AchievementId.CHALLENGE
+        return listOfNotNull(
+            AchievementId.TIERS
+                .filter { tier -> solvedCount >= id.threshold(difficulty, wordLength, tier) }
+                .mapNotNull { tier -> dao.unlock(Achievement(id, difficulty, wordLength, tier)) }
+                .lastOrNull()
+        )
+    }
+
     suspend fun awardSimple(id: AchievementId, dao: AchievementDao): Achievement? {
         return dao.unlock(Achievement(id))
     }

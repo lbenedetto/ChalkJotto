@@ -12,7 +12,7 @@ class Lesson(
     val achievement: AchievementId?,
     private val state: () -> GameState
 ) {
-    fun newGameState(): GameState = state().apply { allowSettingRecords = false }
+    fun newGameState(): GameState = state()
 
     val allowsNewGuesses: Boolean get() = state().allowNewGuesses
 
@@ -31,7 +31,7 @@ object Lessons {
             R.string.lesson_read_clue_explanation,
             AchievementId.COMPLETE_LESSON_1
         ) {
-            lessonState(target = "WORK", guesses = listOf("KNOW", "KEPT", "PARK", "MANY"), allowNewGuesses = false)
+            puzzleState(target = "WORK", guesses = listOf("KNOW", "KEPT", "PARK", "MANY"), allowNewGuesses = false)
         },
         Lesson(
             "ONE_LETTER_SWAP",
@@ -39,7 +39,7 @@ object Lessons {
             R.string.lesson_one_letter_swap_explanation,
             AchievementId.COMPLETE_LESSON_2
         ) {
-            lessonState(target = "COME", guesses = listOf("ROCK", "RACK", "CAME"), allowNewGuesses = false)
+            puzzleState(target = "COME", guesses = listOf("ROCK", "RACK", "CAME"), allowNewGuesses = false)
         },
         Lesson(
             "COUNT_LETTERS",
@@ -47,7 +47,7 @@ object Lessons {
             R.string.lesson_count_letters_explanation,
             AchievementId.COMPLETE_LESSON_3
         ) {
-            lessonState(
+            puzzleState(
                 target = "FARM",
                 guesses = listOf("FROM", "INTO", "PAGE", "CHAR"),
                 green = "FRM",
@@ -60,7 +60,7 @@ object Lessons {
             R.string.lesson_overlap_explanation,
             AchievementId.COMPLETE_LESSON_4
         ) {
-            lessonState(target = "DEAN", guesses = listOf("DENY", "HAND", "BETA"), allowNewGuesses = false)
+            puzzleState(target = "DEAN", guesses = listOf("DENY", "HAND", "BETA"), allowNewGuesses = false)
         },
         Lesson(
             "CHAIN",
@@ -68,7 +68,7 @@ object Lessons {
             R.string.lesson_chain_explanation,
             AchievementId.COMPLETE_LESSON_5
         ) {
-            lessonState(
+            puzzleState(
                 target = "MARK",
                 guesses = listOf("DUTY", "USER", "MASK", "MAKE"),
                 allowNewGuesses = false
@@ -80,7 +80,7 @@ object Lessons {
             R.string.lesson_strong_start_explanation,
             AchievementId.COMPLETE_LESSON_6
         ) {
-            lessonState(
+            puzzleState(
                 target = "RACED",
                 guesses = listOf("VIXEN", "FJORD", "GLYPH", "TOMBS", "QUACK")
             )
@@ -91,96 +91,13 @@ object Lessons {
             R.string.lesson_maximize_information_explanation,
             AchievementId.COMPLETE_LESSON_7
         ) {
-            lessonState(
+            puzzleState(
                 target = "DOMES",
                 guesses = listOf("GRAFT", "REAMS", "DINGO", "DRIFT"),
                 yellow = "DINO"
             )
         },
-        Lesson(
-            "MASTERY_1",
-            R.string.lesson_mastery_1,
-            R.string.lesson_mastery_explanation,
-            AchievementId.COMPLETE_LESSON_8
-        ) {
-            lessonState(
-                target = "FUNK",
-                guesses = listOf("GLUE", "LOAN", "OVEN", "SOFA", "FAKE", "FOUR"),
-                allowNewGuesses = false
-            )
-        },
-        Lesson(
-            "MASTERY_2",
-            R.string.lesson_mastery_2,
-            R.string.lesson_mastery_explanation,
-            AchievementId.COMPLETE_LESSON_9
-        ) {
-            lessonState(
-                target = "PRIME",
-                guesses = listOf("PRINT", "CORPS", "TIGER", "VIDEO", "TIMES", "CLEAN"),
-                allowNewGuesses = false
-            )
-        },
-        Lesson(
-            "MASTERY_3",
-            R.string.lesson_mastery_3,
-            R.string.lesson_mastery_explanation,
-            AchievementId.COMPLETE_LESSON_10
-        ) {
-            lessonState(
-                target = "DRAWN",
-                guesses = listOf("THIRD", "WHALE", "BLINK", "WORSE", "LARGE", "SANDY", "RIDGE"),
-                allowNewGuesses = false
-            )
-        },
     )
 
     fun byId(id: String?): Lesson? = all.firstOrNull { it.id == id }
-
-    private fun letters(s: String) = s.map { it.toString() }.toHashSet()
-
-    private fun autoMarks(target: String, guesses: List<String>): Pair<Set<Char>, Set<Char>> {
-        val green = HashSet<Char>()
-        val red = HashSet<Char>()
-        guesses.forEach { guess ->
-            val distinct = guess.toSet()
-            val score = distinct.count { it in target }
-            if (distinct.count { it in green } == score) {
-                distinct.filter { it !in green }.forEach { red += it }
-            }
-            if (distinct.count { it !in red } == score) {
-                distinct.filter { it !in red }.forEach { green += it }
-            }
-        }
-        return green to red
-    }
-
-    private fun lessonState(
-        target: String,
-        guesses: List<String>,
-        green: String = "",
-        yellow: String = "",
-        red: String = "",
-        allowNewGuesses: Boolean = true
-    ): GameState {
-        val [autoGreen, autoRed] = autoMarks(target, guesses)
-        val explicit = (green + yellow + red).toSet()
-        fun auto(set: Set<Char>) = set.filter { it !in explicit }.joinToString("")
-        return GameState(
-            greenLetters = letters(green + auto(autoGreen)),
-            yellowLetters = letters(yellow),
-            blueLetters = HashSet(),
-            pinkLetters = HashSet(),
-            redLetters = letters(red + auto(autoRed)),
-            guessedWords = guesses.toMutableList(),
-            targetWord = target,
-            wordDifficulty = 0,
-            wordLength = target.length,
-            numSeconds = 0,
-            numGuesses = 0,
-            isGameOver = false,
-            didWin = false,
-            allowNewGuesses = allowNewGuesses,
-        )
-    }
 }
