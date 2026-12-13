@@ -97,6 +97,42 @@ object Lessons {
                 yellow = "DINO"
             )
         },
+        Lesson(
+            "MASTERY_1",
+            R.string.lesson_mastery_1,
+            R.string.lesson_mastery_explanation,
+            AchievementId.COMPLETE_LESSON_8
+        ) {
+            lessonState(
+                target = "FUNK",
+                guesses = listOf("GLUE", "LOAN", "OVEN", "SOFA", "FAKE", "FOUR"),
+                allowNewGuesses = false
+            )
+        },
+        Lesson(
+            "MASTERY_2",
+            R.string.lesson_mastery_2,
+            R.string.lesson_mastery_explanation,
+            AchievementId.COMPLETE_LESSON_9
+        ) {
+            lessonState(
+                target = "PRIME",
+                guesses = listOf("PRINT", "CORPS", "TIGER", "VIDEO", "TIMES", "CLEAN"),
+                allowNewGuesses = false
+            )
+        },
+        Lesson(
+            "MASTERY_3",
+            R.string.lesson_mastery_3,
+            R.string.lesson_mastery_explanation,
+            AchievementId.COMPLETE_LESSON_10
+        ) {
+            lessonState(
+                target = "DRAWN",
+                guesses = listOf("THIRD", "WHALE", "BLINK", "WORSE", "LARGE", "SANDY", "RIDGE"),
+                allowNewGuesses = false
+            )
+        },
     )
 
     fun byId(id: String?): Lesson? = all.firstOrNull { it.id == id }

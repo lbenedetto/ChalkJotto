@@ -87,6 +87,10 @@
 	<string name="lesson_overlap_explanation">When the score of two guesses adds up to more than the number of letters in the secret word, the letters both guesses have in common are in the secret word. For example, if two guesses score 3 each and the word is only 4 letters long, you know those two guesses must have at least two letters in common.</string>
 	<string name="lesson_chain">Chain three clues together</string>
 	<string name="lesson_chain_explanation">Sometimes, none of your guesses will be enough to concretely prove anything on their own. But just like in Sudoko, you can make an assumption and follow through the logical chain to see if it holds up. If it leads to a score that contradicts a clue, the assumption is wrong, and its opposite is a fact.</string>
+	<string name="lesson_mastery_1">Final exam I</string>
+	<string name="lesson_mastery_2">Final exam II</string>
+	<string name="lesson_mastery_3">Final exam III</string>
+	<string name="lesson_mastery_explanation">Prove your mastery. No single clue gives anything away here, so you will have to combine everything you have learned. Every letter can be proven, so don\'t guess until you are sure.</string>
 	<string name="lesson_overwrite_existing_game">You have a game in progress. Starting this lesson will delete that game.</string>
 	<string name="lesson_no_new_guesses">Everything you need is already on the board</string>
 	<string name="lesson_no_new_guesses_explanation">You can\'t make new guesses in this lesson. Everything you need to solve it is already on the board.</string>
@@ -128,6 +132,12 @@
 	<string name="achievement_lesson_6_long">Optimal strategy is left as an exercise for the reader</string>
 	<string name="achievement_lesson_7_short">Complete Lesson\u00A07</string>
 	<string name="achievement_lesson_7_long">If you\'re still struggling, try being smarter</string>
+	<string name="achievement_lesson_8_short">Complete Lesson\u00A08</string>
+	<string name="achievement_lesson_8_long">Top of the class</string>
+	<string name="achievement_lesson_9_short">Complete Lesson\u00A09</string>
+	<string name="achievement_lesson_9_long">Valedictorian</string>
+	<string name="achievement_lesson_10_short">Complete Lesson\u00A010</string>
+	<string name="achievement_lesson_10_long">Jotto grandmaster</string>
 	<string name="achievement_win_title">Win</string>
 	<string name="achievement_win_normal_4_short">First Blood</string>
 	<string name="achievement_win_normal_5_short">Getting Started</string>
@@ -187,6 +197,9 @@
 	<string name="achievement_lesson_5_requirement">Complete Lesson\u00A05</string>
 	<string name="achievement_lesson_6_requirement">Complete Lesson\u00A06</string>
 	<string name="achievement_lesson_7_requirement">Complete Lesson\u00A07</string>
+	<string name="achievement_lesson_8_requirement">Complete Lesson\u00A08</string>
+	<string name="achievement_lesson_9_requirement">Complete Lesson\u00A09</string>
+	<string name="achievement_lesson_10_requirement">Complete Lesson\u00A010</string>
 	<string name="achievement_lucky_requirement">Win a game with your first guess</string>
 	<string name="achievement_give_up_requirement">Give up a game after making a guess and marking at least one letter</string>
 	<string name="achievement_locked">Locked</string>

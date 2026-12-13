@@ -73,6 +73,27 @@ enum class AchievementId(
         requirement = R.string.achievement_lesson_7_requirement,
         baseDrawable = R.drawable.achievement_win
     ),
+    COMPLETE_LESSON_8(
+        isUnique = true,
+        shortDescription = R.string.achievement_lesson_8_short,
+        longDescription = R.string.achievement_lesson_8_long,
+        requirement = R.string.achievement_lesson_8_requirement,
+        baseDrawable = R.drawable.achievement_win
+    ),
+    COMPLETE_LESSON_9(
+        isUnique = true,
+        shortDescription = R.string.achievement_lesson_9_short,
+        longDescription = R.string.achievement_lesson_9_long,
+        requirement = R.string.achievement_lesson_9_requirement,
+        baseDrawable = R.drawable.achievement_win
+    ),
+    COMPLETE_LESSON_10(
+        isUnique = true,
+        shortDescription = R.string.achievement_lesson_10_short,
+        longDescription = R.string.achievement_lesson_10_long,
+        requirement = R.string.achievement_lesson_10_requirement,
+        baseDrawable = R.drawable.achievement_win
+    ),
     LUCKY(
         isUnique = true,
         shortDescription = R.string.achievement_lucky_short,
