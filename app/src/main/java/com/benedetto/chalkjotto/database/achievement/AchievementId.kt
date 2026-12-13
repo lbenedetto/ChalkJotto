@@ -38,6 +38,41 @@ enum class AchievementId(
         requirement = R.string.achievement_lesson_2_requirement,
         baseDrawable = R.drawable.achievement_win
     ),
+    COMPLETE_LESSON_3(
+        isUnique = true,
+        shortDescription = R.string.achievement_lesson_3_short,
+        longDescription = R.string.achievement_lesson_3_long,
+        requirement = R.string.achievement_lesson_3_requirement,
+        baseDrawable = R.drawable.achievement_win
+    ),
+    COMPLETE_LESSON_4(
+        isUnique = true,
+        shortDescription = R.string.achievement_lesson_4_short,
+        longDescription = R.string.achievement_lesson_4_long,
+        requirement = R.string.achievement_lesson_4_requirement,
+        baseDrawable = R.drawable.achievement_win
+    ),
+    COMPLETE_LESSON_5(
+        isUnique = true,
+        shortDescription = R.string.achievement_lesson_5_short,
+        longDescription = R.string.achievement_lesson_5_long,
+        requirement = R.string.achievement_lesson_5_requirement,
+        baseDrawable = R.drawable.achievement_win
+    ),
+    COMPLETE_LESSON_6(
+        isUnique = true,
+        shortDescription = R.string.achievement_lesson_6_short,
+        longDescription = R.string.achievement_lesson_6_long,
+        requirement = R.string.achievement_lesson_6_requirement,
+        baseDrawable = R.drawable.achievement_win
+    ),
+    COMPLETE_LESSON_7(
+        isUnique = true,
+        shortDescription = R.string.achievement_lesson_7_short,
+        longDescription = R.string.achievement_lesson_7_long,
+        requirement = R.string.achievement_lesson_7_requirement,
+        baseDrawable = R.drawable.achievement_win
+    ),
     LUCKY(
         isUnique = true,
         shortDescription = R.string.achievement_lucky_short,

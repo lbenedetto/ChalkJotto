@@ -32,7 +32,6 @@ object DataManager {
     private const val GAME_STATE_DID_WIN = "gameState_didWin"
     private const val GAME_STATE_ALLOW_NEW_GUESSES = "gameState_allowNewGuesses"
     private const val GAME_STATE_ALLOW_SETTING_RECORDS = "gameState_allowSettingRecords"
-    private const val GAME_STATE_OVERTIME_SECONDS = "gameState_overtimeSeconds"
     private const val ANALYTICS_ENABLED = "analyticsEnabled"
     private const val ANALYTICS_CONSENT_SHOWN = "analyticsConsentShown"
 
@@ -127,7 +126,6 @@ object DataManager {
                 val didWin = prefs.getBoolean(GAME_STATE_DID_WIN, false)
                 val allowNewGuesses = prefs.getBoolean(GAME_STATE_ALLOW_NEW_GUESSES, true)
                 val allowSettingRecords = prefs.getBoolean(GAME_STATE_ALLOW_SETTING_RECORDS, true)
-                val overtimeSeconds = prefs.getLong(GAME_STATE_OVERTIME_SECONDS, 0)
 
                 return GameState(
                     greenLetters = greenLetters,
@@ -146,8 +144,7 @@ object DataManager {
                     isGameOver = isGameOver,
                     didWin = didWin,
                     allowNewGuesses = allowNewGuesses,
-                    allowSettingRecords = allowSettingRecords,
-                    overtimeSeconds = overtimeSeconds
+                    allowSettingRecords = allowSettingRecords
                 )
             } catch (e: Exception) {
                 FirebaseCrashlytics.getInstance().recordException(e)
@@ -171,7 +168,6 @@ object DataManager {
                 putBoolean(GAME_STATE_DID_WIN, value.didWin)
                 putBoolean(GAME_STATE_ALLOW_NEW_GUESSES, value.allowNewGuesses)
                 putBoolean(GAME_STATE_ALLOW_SETTING_RECORDS, value.allowSettingRecords)
-                putLong(GAME_STATE_OVERTIME_SECONDS, value.overtimeSeconds)
             }
         }
 

@@ -125,6 +125,9 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
                         model.clearEnteredWord()
                     }
                     else -> {
+                        if (DataManager.activeLesson != null) {
+                            Toast.makeText(view, R.string.lesson_no_new_guesses, Toast.LENGTH_SHORT).show()
+                        }
                         view.setNumberOfGuesses(model.numGuesses)
                         view.binding.layoutInputGuessWord.clearAnimation()
                         view.binding.layoutInputGuessWord.startAnimation(AnimationUtils.loadAnimation(view, R.anim.shake))

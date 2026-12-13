@@ -44,10 +44,27 @@
         android:backgroundTint="@color/colorLetterMaybe"
         android:text="@string/give_up"
         android:textSize="@dimen/slightly_larger_text"
-        app:layout_constraintBottom_toTopOf="@+id/buttonShowTutorial"
+        app:layout_constraintBottom_toTopOf="@+id/buttonShowLesson"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/buttonReset" />
+
+    <com.benedetto.chalkjotto.views.ChalkButton
+        android:id="@+id/buttonShowLesson"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="8dp"
+        android:backgroundTint="@color/colorLetterYes"
+        android:text="@string/show_lesson"
+        android:textSize="@dimen/slightly_larger_text"
+        android:visibility="gone"
+        tools:visibility="visible"
+        app:layout_constraintBottom_toTopOf="@+id/buttonShowTutorial"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/buttonGiveUp" />
 
     <com.benedetto.chalkjotto.views.ChalkButton
         android:id="@+id/buttonShowTutorial"
@@ -63,7 +80,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_chainStyle="spread_inside"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/buttonGiveUp" />
+        app:layout_constraintTop_toBottomOf="@+id/buttonShowLesson" />
 
     <com.benedetto.chalkjotto.views.ChalkButton
         android:id="@+id/buttonResume"

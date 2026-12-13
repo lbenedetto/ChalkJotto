@@ -1,5 +1,9 @@
 package com.benedetto.chalkjotto.fragments
 
+import android.animation.Keyframe
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -33,6 +37,8 @@ private const val MIN_WORD_LENGTH = 4
 class TitleFragment : Fragment() {
     private lateinit var binding: FragmentTitleBinding
     private lateinit var startGame: ActivityResultLauncher<Void?>
+    private var learnNudge: ObjectAnimator? = null
+    private var learnPing: ObjectAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         startGame = registerForActivityResult(GameActivity.Contract()) {
@@ -139,6 +145,74 @@ class TitleFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         updateReadouts()
+        updateLearnNudge()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        stopLearnNudge()
+    }
+
+    private fun updateLearnNudge() {
+        val hasCompletedAny = Lessons.all.any { DataManager.hasCompletedLesson(it.id) }
+        if (hasCompletedAny) {
+            stopLearnNudge()
+            return
+        }
+        if (learnNudge?.isStarted == true) return
+
+        val rotation = PropertyValuesHolder.ofKeyframe(
+            View.ROTATION,
+            Keyframe.ofFloat(0f, 0f),
+            Keyframe.ofFloat(0.025f, 0f),
+            Keyframe.ofFloat(0.065f, -10f),
+            Keyframe.ofFloat(0.105f, 8f),
+            Keyframe.ofFloat(0.145f, -4f),
+            Keyframe.ofFloat(0.185f, 0f),
+            Keyframe.ofFloat(1f, 0f),
+        )
+        learnNudge = ObjectAnimator.ofPropertyValuesHolder(binding.buttonLearn, rotation).apply {
+            duration = 5000
+            startDelay = 1500
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+
+        val pingScale = arrayOf(
+            Keyframe.ofFloat(0f, 0.5f),
+            Keyframe.ofFloat(0.03f, 1.7f),
+            Keyframe.ofFloat(1f, 1.7f),
+        )
+        val ping = binding.ivLearnPing
+        ping.visibility = View.VISIBLE
+        learnPing = ObjectAnimator.ofPropertyValuesHolder(
+            ping,
+            PropertyValuesHolder.ofKeyframe(View.SCALE_X, *pingScale),
+            PropertyValuesHolder.ofKeyframe(View.SCALE_Y, *pingScale),
+            PropertyValuesHolder.ofKeyframe(
+                View.ALPHA,
+                Keyframe.ofFloat(0f, 0f),
+                Keyframe.ofFloat(0.012f, 0.9f),
+                Keyframe.ofFloat(0.03f, 0f),
+                Keyframe.ofFloat(1f, 0f),
+            ),
+        ).apply {
+            duration = 5000
+            startDelay = 1500
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+    }
+
+    private fun stopLearnNudge() {
+        learnNudge?.cancel()
+        learnNudge = null
+        learnPing?.cancel()
+        learnPing = null
+        if (::binding.isInitialized) {
+            binding.buttonLearn.rotation = 0f
+            binding.ivLearnPing.visibility = View.GONE
+        }
     }
 
     private fun debugUnlockRandomAchievements() {

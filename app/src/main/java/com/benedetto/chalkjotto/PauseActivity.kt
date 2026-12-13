@@ -3,6 +3,7 @@ package com.benedetto.chalkjotto
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContract
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.benedetto.chalkjotto.databinding.ActivityPauseBinding
 import com.benedetto.chalkjotto.definitions.*
 import com.benedetto.chalkjotto.definitions.Sound.tapSound
+import com.benedetto.chalkjotto.dialogs.showLessonReminderDialog
 import com.benedetto.chalkjotto.dialogs.showTutorialDialog
 import com.benedetto.chalkjotto.fragments.SettingRow
 
@@ -56,6 +58,15 @@ class PauseActivity : JottoActivity() {
         binding.buttonGiveUp.setOnTouchListener(ScaleOnTouch + PenClickOnTouch)
         binding.buttonGiveUp.setOnClickListener {
             exit(GIVE_UP)
+        }
+
+        Lessons.byId(DataManager.activeLesson)?.let { lesson ->
+            binding.buttonShowLesson.visibility = View.VISIBLE
+            binding.buttonShowLesson.setOnTouchListener(ScaleOnTouch)
+            binding.buttonShowLesson.setOnClickListener {
+                tapSound()
+                showLessonReminderDialog(lesson, this)
+            }
         }
 
         binding.buttonShowTutorial.setOnTouchListener(ScaleOnTouch)

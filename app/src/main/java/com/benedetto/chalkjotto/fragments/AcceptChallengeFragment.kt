@@ -12,7 +12,6 @@ import com.benedetto.chalkjotto.MainActivity
 import com.benedetto.chalkjotto.R
 import com.benedetto.chalkjotto.TitleTag
 import com.benedetto.chalkjotto.database.AppDatabase
-import com.benedetto.chalkjotto.database.achievement.AchievementId
 import com.benedetto.chalkjotto.database.achievement.AchievementManager
 import com.benedetto.chalkjotto.databinding.FragmentAcceptChallengeBinding
 import com.benedetto.chalkjotto.definitions.*
@@ -28,30 +27,10 @@ class AcceptChallengeFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         startGame = registerForActivityResult(GameActivity.Contract()) { result ->
-            if (result.didWin) {
-                DataManager.activeLesson?.let { onLessonCompleted(it) }
-            }
-            DataManager.activeLesson = null
             (requireActivity() as MainActivity).goToFragment(result.destination)
         }
 
         super.onCreate(savedInstanceState)
-    }
-
-    private fun onLessonCompleted(lessonId: String) {
-        DataManager.setCompletedLesson(lessonId)
-        val achievementId = when (lessonId) {
-            "STRONG_START" -> AchievementId.COMPLETE_LESSON_1
-            "MAXIMAL_INFO" -> AchievementId.COMPLETE_LESSON_2
-            else -> null
-        }
-        if (achievementId == null) return
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val dao = AppDatabase.getInstance(requireContext()).achievementDao()
-            val achievement = AchievementManager.awardSimple(achievementId, dao)
-                ?: return@launch
-            AchievementPopup.enqueue(listOf(achievement))
-        }
     }
 
     override fun onCreateView(
@@ -130,6 +109,7 @@ class AcceptChallengeFragment : Fragment() {
 
         binding.buttonAcceptChallenge.setOnClickListener {
             gameState.sanitize()
+            DataManager.activeLesson = null
             if (sharingDeductions || sharingGuesses) {
                 gameState.allowSettingRecords = false
             }

@@ -4,23 +4,59 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.ActivityResultLauncher
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.benedetto.chalkjotto.MainActivity
 import com.benedetto.chalkjotto.R
-import com.benedetto.chalkjotto.TitleTag
+import com.benedetto.chalkjotto.database.AppDatabase
+import com.benedetto.chalkjotto.database.achievement.AchievementManager
 import com.benedetto.chalkjotto.databinding.FragmentLearnBinding
 import com.benedetto.chalkjotto.databinding.LessonBinding
+import com.benedetto.chalkjotto.definitions.AchievementPopup
 import com.benedetto.chalkjotto.definitions.DataManager
+import com.benedetto.chalkjotto.definitions.Lesson
+import com.benedetto.chalkjotto.definitions.Lessons
 import com.benedetto.chalkjotto.definitions.ScaleOnTouch
 import com.benedetto.chalkjotto.definitions.Sound
 import com.benedetto.chalkjotto.dialogs.showLessonDialog
 import com.benedetto.chalkjotto.dialogs.showTutorialDialog
-import com.benedetto.chalkjotto.game.GameState
+import com.benedetto.chalkjotto.game.GameActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class LearnFragment : Fragment() {
     private lateinit var binding: FragmentLearnBinding
+    private lateinit var startGame: ActivityResultLauncher<Void?>
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        startGame = registerForActivityResult(GameActivity.Contract()) { result ->
+            if (result.didWin) {
+                DataManager.activeLesson?.let { onLessonCompleted(it) }
+            }
+            DataManager.activeLesson = null
+            (requireActivity() as MainActivity).goToFragment(result.destination)
+        }
+        super.onCreate(savedInstanceState)
+    }
+
+    private fun startLesson(lesson: Lesson) {
+        DataManager.activeLesson = lesson.id
+        DataManager.gameState = lesson.newGameState()
+        startGame.launch(null)
+    }
+
+    private fun onLessonCompleted(lessonId: String) {
+        DataManager.setCompletedLesson(lessonId)
+        val achievementId = Lessons.byId(lessonId)?.achievement ?: return
+        val dao = AppDatabase.getInstance(requireContext()).achievementDao()
+        lifecycleScope.launch(Dispatchers.IO) {
+            val achievement = AchievementManager.awardSimple(achievementId, dao) ?: return@launch
+            AchievementPopup.enqueue(listOf(achievement))
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -32,58 +68,7 @@ class LearnFragment : Fragment() {
         val activity = requireActivity() as MainActivity
 
         binding.rvLessons.layoutManager = LinearLayoutManager(requireContext())
-        binding.rvLessons.adapter = LessonAdapter(
-            listOf(
-                Lesson(
-                    "STRONG_START",
-                    R.string.lesson_strong_start,
-                    R.string.lesson_strong_start_explanation,
-                    GameState(
-                        greenLetters = HashSet(),
-                        yellowLetters = HashSet(),
-                        blueLetters = HashSet(),
-                        pinkLetters = HashSet(),
-                        redLetters = hashSetOf("P", "B", "S", "T", "G", "H", "Y", "L", "M", "O"),
-                        guessedWords = listOf(
-                            "VIXEN",
-                            "FJORD",
-                            "GLYPH",
-                            "TOMBS",
-                            "QUACK"
-                        ).toMutableList(),
-                        targetWord = "RACED",
-                        wordDifficulty = 0,
-                        wordLength = 5,
-                        numSeconds = 0,
-                        numGuesses = 0,
-                        isGameOver = false,
-                        didWin = false,
-                        allowNewGuesses = true,
-                    ).toPayload()
-                ),
-                Lesson(
-                    "MAXIMAL_INFO",
-                    R.string.lesson_maximize_information,
-                    R.string.lesson_maximize_information_explanation,
-                    GameState(
-                        greenLetters = hashSetOf("M", "E", "S"),
-                        yellowLetters = hashSetOf("D", "I", "N", "O"),
-                        blueLetters = HashSet(),
-                        pinkLetters = HashSet(),
-                        redLetters = hashSetOf("G", "R", "A", "F", "T"),
-                        guessedWords = listOf("GRAFT", "REAMS", "DINGO", "DRIFT").toMutableList(),
-                        targetWord = "DOMES",
-                        wordDifficulty = 0,
-                        wordLength = 5,
-                        numSeconds = 0,
-                        numGuesses = 0,
-                        isGameOver = false,
-                        didWin = false,
-                        allowNewGuesses = true,
-                    ).toPayload()
-                )
-            ), requireActivity() as MainActivity
-        )
+        binding.rvLessons.adapter = LessonAdapter(Lessons.all, activity, ::startLesson)
 
         binding.buttonShowTutorial.setOnTouchListener(ScaleOnTouch)
         binding.buttonShowTutorial.setOnClickListener {
@@ -97,7 +82,8 @@ class LearnFragment : Fragment() {
 
 class LessonAdapter(
     private val lessons: List<Lesson>,
-    private val activity: MainActivity
+    private val activity: MainActivity,
+    private val onStart: (Lesson) -> Unit
 ) : RecyclerView.Adapter<LessonViewHolder>() {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): LessonViewHolder {
         val view = LessonBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -114,7 +100,7 @@ class LessonAdapter(
         }
         holder.binding.buttonPlay.setOnClickListener {
             Sound.tapSound()
-            showLessonDialog(lesson, activity)
+            showLessonDialog(lesson, activity) { onStart(lesson) }
         }
         holder.binding.buttonPlay.setOnTouchListener(ScaleOnTouch)
     }
@@ -123,10 +109,3 @@ class LessonAdapter(
 }
 
 class LessonViewHolder(val binding: LessonBinding) : RecyclerView.ViewHolder(binding.root)
-
-data class Lesson(
-    val id: String,
-    val description: Int,
-    val fullText: Int,
-    val payload: String
-)

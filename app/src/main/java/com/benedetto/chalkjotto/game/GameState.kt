@@ -38,9 +38,7 @@ data class GameState(
     @SerialName("a")
     var allowNewGuesses: Boolean,
     @Transient
-    var allowSettingRecords: Boolean = true,
-    @Transient
-    var overtimeSeconds: Long = 0
+    var allowSettingRecords: Boolean = true
 ) {
 
     fun hasDeductions(): Boolean {
@@ -59,7 +57,6 @@ data class GameState(
         isGameOver = false
         numSeconds = 0
         numGuesses = 0
-        overtimeSeconds = 0
     }
 
     fun isAnagramOfTarget(word: String): Boolean {

@@ -91,8 +91,10 @@ class GameOverDialog(
             }
         }
 
+        val luckyWin = gameState.didWin && gameState.numGuesses == 1L &&
+                !gameState.isInOvertime() && gameState.guessedWords.isEmpty()
         binding.textViewTitle.text = activity.getString(
-            if (gameState.didWin && gameState.numGuesses == 1L && !gameState.isInOvertime()) {
+            if (luckyWin) {
                 R.string.lucky
             } else {
                 if (gameState.didWin) R.string.win else R.string.lose
@@ -100,7 +102,7 @@ class GameOverDialog(
         )
         binding.textViewInfo.text =
             if (gameState.didWin) {
-                if (gameState.numGuesses == 1L && !gameState.isInOvertime())
+                if (luckyWin)
                     activity.getString(R.string.lucky_message, oddsOfLuckyWin)
                 else
                     activity.getString(
