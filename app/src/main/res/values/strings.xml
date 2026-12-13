@@ -229,9 +229,9 @@
 	<string name="achievement_best_guesses">Your best: %1$d guesses</string>
 
     <string name="analytics_consent_title">Help improve Chalk Jotto?</string>
-    <string name="analytics_consent_body">Share anonymous gameplay statistics (difficulty, word length, guess count, time).\nThis data will be used to determine fair thresholds for future gameplay achievements.\nYou can opt out at any time in Settings.</string>
+    <string name="analytics_consent_body">Share anonymous gameplay statistics (game settings, game outcomes, and achievements unlocked).\nThis data is used to calibrate achievements and challenge mode difficulty.\nYou can opt out at any time in Settings.</string>
     <string name="analytics_consent_accept">Yes, share</string>
     <string name="analytics_consent_decline">No thanks</string>
     <string name="analytics_share_data">Share Anonymous Gameplay Statistics</string>
-	<string name="analytics_share_data_description">Make anonymous statistics about your gameplay available to me, the app developer. When you complete a game, the app submits the difficulty, word length, number of guesses, and time to complete to Google\'s Firebase Firestore. I can then view the aggregated data from all app users. I intend to use this data to determine fair thresholds for some in game Achievements related to speed and efficiency.</string>
+	<string name="analytics_share_data_description">Make anonymous statistics about your gameplay available to me, the app developer. When you finish a game, challenge or lesson, or unlock an achievement, the app sends the game settings, guesses, time taken, outcome, and achievements unlocked to Google\'s Firebase Firestore. I can then view the aggregated data from all app users. I use this data to calibrate achievements and challenge mode difficulty.</string>
 </resources>

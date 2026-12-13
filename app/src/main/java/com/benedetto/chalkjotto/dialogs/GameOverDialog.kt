@@ -38,7 +38,6 @@ class GameOverDialog(
         val binding = DialogGameOverBinding.inflate(activity.layoutInflater)
         val popupWindow = PopupDialog(activity, binding.root)
 
-        // Lessons and challenges can be replayed, so giving up must not give the answer away
         val hideAnswer = !gameState.didWin && DataManager.isPlayingPuzzle
         val inputGuessWordLayout = binding.layoutInputGuessWord
         gameState.targetWord!!.toCharArray().forEach { character ->
@@ -50,7 +49,6 @@ class GameOverDialog(
             ?.let { Challenges.parseKey(it) }
             ?.takeIf { it.target == gameState.targetWord }
 
-        // Persist game record and update record-breaking UI
         scope.launch(Dispatchers.IO) {
             val dao = AppDatabase.getInstance(activity).gameRecordDao()
             val foundAnagram = gameState.didWin || gameState.isInOvertime()
@@ -95,9 +93,14 @@ class GameOverDialog(
             val db = AppDatabase.getInstance(activity)
             val newlyUnlocked = AchievementManager.checkAndUnlock(gameState, db.achievementDao()).toMutableList()
             if (challenge != null) {
-                // Challenge stats are kept apart from classic games; numGuesses counts wrong attempts here.
-                // Not uploaded to analytics, which only covers classic games.
                 if (gameState.didWin || gameState.numGuesses > 0) {
+                    AnalyticsManager.uploadChallenge(
+                        difficulty = challenge.difficulty,
+                        wordLength = challenge.wordLength,
+                        wrongGuesses = gameState.numGuesses,
+                        numSeconds = gameState.numSeconds,
+                        didWin = gameState.didWin
+                    )
                     dao.insert(
                         GameRecord(
                             timestamp = System.currentTimeMillis(),
@@ -126,6 +129,9 @@ class GameOverDialog(
                         challenge.wordLength, challenge.difficulty, solvedCount, db.achievementDao()
                     )
                 }
+            }
+            DataManager.activeLesson?.let { lessonId ->
+                AnalyticsManager.uploadLesson(lessonId, gameState.numGuesses, gameState.numSeconds, gameState.didWin)
             }
             if (newlyUnlocked.isNotEmpty()) {
                 AchievementPopup.enqueue(newlyUnlocked)
