@@ -94,6 +94,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
     }
 
     fun submitButtonPressed() {
+        if (model.isGameOver) return
         if (model.enteredWord.length == model.gameState.wordLength) {
             val guess = model.enteredWord.toString()
             val isValid = model.validWords.contains(guess.uppercase())

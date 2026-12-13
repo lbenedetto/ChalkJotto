@@ -1,0 +1,50 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isDifficulty(v) { return v is int && v >= 0 && v <= 2; }
+    function isWordLength(v) { return v is int && v >= 4 && v <= 7; }
+    function isCount(v) { return v is int && v >= 0 && v <= 100000; }
+    function isId(v) { return v is string && v.matches('^[A-Z0-9_]{1,40}$'); }
+
+    match /game_records/{document} {
+      allow create: if request.resource.data.keys().hasOnly(['difficulty', 'wordLength', 'numGuesses', 'numSeconds', 'didWin', 'foundAnagram'])
+        && request.resource.data.keys().hasAll(['difficulty', 'wordLength', 'numGuesses', 'numSeconds', 'didWin'])
+        && isDifficulty(request.resource.data.difficulty)
+        && isWordLength(request.resource.data.wordLength)
+        && isCount(request.resource.data.numGuesses)
+        && isCount(request.resource.data.numSeconds)
+        && request.resource.data.didWin is bool
+        && (!('foundAnagram' in request.resource.data) || request.resource.data.foundAnagram is bool);
+    }
+
+    match /challenge_records/{document} {
+      allow create: if request.resource.data.keys().hasOnly(['difficulty', 'wordLength', 'wrongGuesses', 'numSeconds', 'didWin'])
+        && request.resource.data.keys().hasAll(['difficulty', 'wordLength', 'wrongGuesses', 'numSeconds', 'didWin'])
+        && isDifficulty(request.resource.data.difficulty)
+        && isWordLength(request.resource.data.wordLength)
+        && isCount(request.resource.data.wrongGuesses)
+        && isCount(request.resource.data.numSeconds)
+        && request.resource.data.didWin is bool;
+    }
+
+    match /lesson_records/{document} {
+      allow create: if request.resource.data.keys().hasOnly(['lessonId', 'numGuesses', 'numSeconds', 'didWin'])
+        && request.resource.data.keys().hasAll(['lessonId', 'numGuesses', 'numSeconds', 'didWin'])
+        && isId(request.resource.data.lessonId)
+        && isCount(request.resource.data.numGuesses)
+        && isCount(request.resource.data.numSeconds)
+        && request.resource.data.didWin is bool;
+    }
+
+    match /achievement_unlocks/{document} {
+      allow create: if request.resource.data.keys().hasOnly(['achievementId', 'difficulty', 'length', 'tier'])
+        && request.resource.data.keys().hasAll(['achievementId', 'difficulty', 'length', 'tier'])
+        && isId(request.resource.data.achievementId)
+        && (request.resource.data.difficulty == -1 || isDifficulty(request.resource.data.difficulty))
+        && (request.resource.data.length == -1 || isWordLength(request.resource.data.length))
+        && request.resource.data.tier is int && request.resource.data.tier >= -1 && request.resource.data.tier <= 2;
+    }
+  }
+}

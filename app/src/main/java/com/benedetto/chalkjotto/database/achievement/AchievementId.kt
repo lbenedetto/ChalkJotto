@@ -211,7 +211,6 @@ enum class AchievementId(
                 R.string.achievement_challenge_insane_7_short
             ),
         ),
-        // TODO: dedicated art; reuses the win badge for now
         baseDrawable = R.drawable.achievement_win,
         sectionTitle = R.string.achievement_challenge_title,
         // challenges solved (more is better), keyed by [difficulty][wordLength - 4][tier]

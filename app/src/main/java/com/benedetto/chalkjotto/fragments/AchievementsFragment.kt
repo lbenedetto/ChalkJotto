@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -300,6 +301,7 @@ private fun AchievementDetailsDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val id = selected.id
     val untiered = Achievement(id, selected.difficulty, selected.length)
     val levels = if (id.isTiered) {
@@ -311,18 +313,18 @@ private fun AchievementDetailsDialog(
     val white = colorResource(R.color.white)
     val shape = RoundedCornerShape(7.dp)
 
-    val personalBest by produceState<MonoText?>(null, selected) {
+    val personalBest by produceState<MonoText?>(null, selected, resources) {
         value = withContext(Dispatchers.IO) {
             val dao = AppDatabase.getInstance(context).gameRecordDao()
             when (id) {
                 AchievementId.FAST -> dao.getFastestTime(selected.difficulty, selected.length, GameMode.CLASSIC)
                     ?.let { secondsToTimeDisplay(it) }
-                    ?.let { MonoText(context.getString(R.string.achievement_best_time, it), it) }
+                    ?.let { MonoText(resources.getString(R.string.achievement_best_time, it), it) }
                 AchievementId.EFFICIENT -> dao.getFewestGuesses(selected.difficulty, selected.length, GameMode.CLASSIC)
-                    ?.let { MonoText(context.getString(R.string.achievement_best_guesses, it)) }
+                    ?.let { MonoText(resources.getString(R.string.achievement_best_guesses, it)) }
                 AchievementId.CHALLENGE -> AppDatabase.getInstance(context).solvedChallengeDao()
                     .solvedTargets(selected.length, selected.difficulty).size
-                    .let { MonoText(context.getString(R.string.achievement_challenges_solved, it)) }
+                    .let { MonoText(resources.getString(R.string.achievement_challenges_solved, it)) }
                 else -> null
             }
         }

@@ -134,7 +134,7 @@ class GameActivity : JottoActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) {
+        if (event.action == KeyEvent.ACTION_DOWN && !gameModel.isGameOver) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_ENTER -> {
                     gamePresenter.submitButtonPressed()

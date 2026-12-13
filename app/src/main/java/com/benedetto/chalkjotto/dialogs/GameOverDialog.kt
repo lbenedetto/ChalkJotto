@@ -130,7 +130,7 @@ class GameOverDialog(
                     )
                 }
             }
-            DataManager.activeLesson?.let { lessonId ->
+            DataManager.activeLesson?.takeIf { gameState.didWin || gameState.numGuesses > 0 }?.let { lessonId ->
                 AnalyticsManager.uploadLesson(lessonId, gameState.numGuesses, gameState.numSeconds, gameState.didWin)
             }
             if (newlyUnlocked.isNotEmpty()) {
