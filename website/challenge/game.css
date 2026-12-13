@@ -1,0 +1,415 @@
+/* Chalk Jotto web player: a copy of the app's game screen, rendered inside a fake phone. */
+@font-face { font-family: "Chawp"; src: url("chawp.otf") format("opentype"); font-display: swap; }
+@font-face { font-family: "Architects Daughter"; src: url("architects_daughter.ttf") format("truetype"); font-display: swap; }
+
+:root {
+    --primary: #27774f;
+    --primary-dark: #1c4c34;
+    --white: #F5F5F5;
+    --light-grey: #878787;
+    --no: #F44336;
+    --yes: #4CAF50;
+    --maybe: #FF9800;
+    --blue: #69baf0;
+    --pink: #dc64f1;
+    --status-h: 28px;
+    --nav-h: 18px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+    background: #29503E;
+    font-family: "Architects Daughter", sans-serif;
+    color: var(--white);
+    -webkit-text-size-adjust: 100%;
+}
+
+/* ---------- Page around the phone ---------- */
+.page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 56px;
+    padding: 24px;
+}
+
+.side {
+    max-width: 380px;
+    text-align: center;
+    font-size: 20px;
+}
+.side .logo { width: 100%; max-width: 360px; }
+.side h1 { font-size: 28px; font-weight: normal; margin: 24px 0 12px; }
+.side p { margin: 12px 0; line-height: 1.35; }
+.side .badge img { width: 240px; max-width: 100%; }
+.side .open-app {
+    display: none;
+    margin: 12px auto;
+    padding: 10px 24px;
+    border: 3px solid var(--white);
+    border-radius: 10px;
+    color: var(--white);
+    text-decoration: none;
+    font-size: 20px;
+}
+.side .open-app.visible { display: inline-block; }
+
+.phone {
+    position: relative;
+    flex: none;
+    padding: 14px;
+    border-radius: 54px;
+    background: #111;
+    box-shadow: 0 0 0 2px #333, 0 30px 60px rgba(0, 0, 0, .55);
+}
+.phone::before { /* side button */
+    content: "";
+    position: absolute;
+    right: -4px; top: 160px;
+    width: 4px; height: 70px;
+    border-radius: 0 3px 3px 0;
+    background: #222;
+}
+
+.screen {
+    position: relative;
+    height: min(844px, calc(100vh - 76px));
+    min-height: 560px;
+    aspect-ratio: 390 / 844;
+    border-radius: 40px;
+    overflow: hidden;
+    container-type: size;
+    font-family: "Chawp", "Architects Daughter", sans-serif;
+    font-size: 14px;
+    color: var(--white);
+    background: #000 url("chalkboard.jpg") center / cover;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+.screen.hc { font-family: "Architects Daughter", sans-serif; background: #252529; }
+
+/* Fake Android status bar and gesture bar */
+.status-bar {
+    position: absolute;
+    z-index: 50;
+    top: 0; left: 0; right: 0;
+    height: var(--status-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 26px;
+    font: 13px/1 system-ui, sans-serif;
+    color: #fff;
+    pointer-events: none;
+}
+.status-bar .camera { width: 12px; height: 12px; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #222; }
+.status-bar .icons { display: flex; gap: 5px; align-items: center; }
+.status-bar svg { width: 15px; height: 15px; fill: #fff; }
+.gesture-bar {
+    position: absolute;
+    z-index: 50;
+    bottom: 6px; left: 50%;
+    width: 110px; height: 4px;
+    margin-left: -55px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, .8);
+    pointer-events: none;
+}
+
+/* On a real phone: no frame, the game is the page */
+@media (max-width: 600px) {
+    :root { --status-h: env(safe-area-inset-top, 0px); --nav-h: env(safe-area-inset-bottom, 0px); }
+    .page { flex-direction: column; padding: 0; gap: 24px; }
+    .phone { padding: 0; border-radius: 0; box-shadow: none; background: none; width: 100%; }
+    .phone::before, .status-bar, .gesture-bar { display: none; }
+    .screen { width: 100%; height: 100vh; height: 100dvh; min-height: 0; aspect-ratio: auto; border-radius: 0; }
+    .side { padding: 0 16px 32px; }
+}
+
+/* ---------- Screens inside the phone ---------- */
+.view {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    padding-top: var(--status-h);
+    padding-bottom: var(--nav-h);
+}
+.view.active { display: flex; animation: fade-in .25s; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.board-bg { background: url("chalkboard.jpg") center / cover; }
+.hc .board-bg { background: #252529; }
+
+/* Chalk button: the button_white texture, optionally tinted like Android's imageTint (SRC_IN) */
+.chalk-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 120px;
+    padding: 10px 24px;
+    color: var(--white);
+    font: inherit;
+    text-decoration: none;
+    border: none;
+    background: none;
+    cursor: pointer;
+    transition: transform .06s;
+    isolation: isolate;
+}
+.chalk-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("button_white.webp") center / 100% 100%;
+}
+.chalk-btn[data-tint]::before {
+    background: var(--tint);
+    -webkit-mask: url("button_white.webp") center / 100% 100%;
+    mask: url("button_white.webp") center / 100% 100%;
+}
+.chalk-btn[data-tint="green"] { --tint: var(--yes); }
+.chalk-btn[data-tint="red"] { --tint: var(--no); }
+.chalk-btn[data-tint="orange"] { --tint: var(--maybe); }
+.hc .chalk-btn::before { background: var(--light-grey); -webkit-mask: none; mask: none; }
+.hc .chalk-btn[data-tint]::before { background: var(--tint); }
+.press:active, .press.pressed { transform: scale(.9); }
+
+/* ---------- Accept challenge ---------- */
+.accept { padding-left: 16px; padding-right: 16px; }
+.accept .content { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+.accept .block { max-width: 400px; width: 100%; margin: 0 auto; text-align: center; }
+.accept .rows { margin: 8px 32px 0; }
+.accept .row { display: flex; justify-content: space-between; margin-top: 12px; }
+.accept .note { font-family: "Architects Daughter", sans-serif; text-align: left; margin: 0; }
+.accept .buttons { display: flex; gap: 16px; justify-content: center; margin: 32px 0 16px; }
+.accept .buttons .chalk-btn { flex: 1; max-width: 250px; min-width: 0; height: 40px; padding: 0 8px; }
+.accept .error { text-align: center; font-size: 18px; line-height: 1.4; padding: 0 16px; }
+
+/* ---------- Game ---------- */
+.game { padding-top: 0; }
+.topbar {
+    position: relative;
+    z-index: 5;
+    flex: none;
+    padding: var(--status-h) 8px 8px;
+    background: var(--primary-dark);
+    box-shadow: 0 3px 9px rgba(0, 0, 0, .45);
+}
+.topbar .line { display: flex; justify-content: space-between; align-items: center; }
+.topbar .line + .line { margin-top: 8px; }
+.topbar .left, .topbar .right { display: flex; align-items: center; }
+.topbar .overtime { color: var(--maybe); margin-left: 6px; }
+.topbar .timer { font-family: ui-monospace, Menlo, Consolas, monospace; margin-right: 8px; }
+.topbar .pause-btn { width: 28px; height: 28px; margin-top: 8px; cursor: pointer; transition: transform .06s; }
+.topbar .pause-btn svg { width: 28px; height: 28px; fill: #fff; }
+
+.guesses { flex: 1; min-height: 0; overflow-y: auto; margin-bottom: 8px; scrollbar-width: none; }
+.guesses::-webkit-scrollbar { display: none; }
+.guess-item { display: flex; align-items: flex-start; padding: 8px 8px 0; }
+.guess-item .word { flex: 1; display: flex; min-height: 38px; }
+.guess-item .count {
+    width: 40px; height: 40px;
+    font-size: 34px;
+    line-height: 40px;
+    text-align: center;
+    transition: transform .06s;
+}
+.guess-item .count.anagram { cursor: pointer; }
+
+.tile {
+    flex: none;
+    width: 34px; height: 34px;
+    margin: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    color: var(--white);
+    background: url("key_white.webp") center / 100% 100%;
+    filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35));
+    transition: transform .06s;
+}
+.tile[data-l] { cursor: pointer; }
+.pop { animation: pop-in .3s; }
+@keyframes pop-in { from { transform: scale(0) rotate(45deg); } to { transform: none; } }
+
+.input-row { flex: none; height: 50px; margin: 0 8px 8px; display: flex; align-items: center; justify-content: center; }
+.shake { animation: shake .2s linear; }
+@keyframes shake { 25% { transform: translateX(-5%); } 50% { transform: none; } 75% { transform: translateX(7%); } }
+
+.keyboard { position: relative; flex: none; margin-top: 4px; }
+.key {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    font-weight: bold;
+    color: #fff;
+    background: url("key_white.webp") center / 100% 100%;
+    cursor: pointer;
+    transition: transform .06s;
+}
+
+/* Letter states. The same letter shares a state everywhere: key, input tile and guessed tiles. */
+[data-s="MAYBE"] { background-image: url("key_yellow.webp"); }
+[data-s="MAYBE_BLUE"] { background-image: url("key_blue.webp"); }
+[data-s="MAYBE_PINK"] { background-image: url("key_pink.webp"); }
+[data-s="YES"] { background-image: url("key_green.webp"); }
+[data-s="NO"] { background-image: url("key_red.webp"); }
+.hc .tile, .hc .key, .hc [data-s="BLANK"] { background: var(--light-grey); }
+.hc [data-s="MAYBE"] { background: var(--maybe); }
+.hc [data-s="MAYBE_BLUE"] { background: var(--blue); }
+.hc [data-s="MAYBE_PINK"] { background: var(--pink); }
+.hc [data-s="YES"] { background: var(--yes); }
+.hc [data-s="NO"] { background: var(--no); }
+
+/* ---------- Pause ---------- */
+.pause { align-items: center; justify-content: center; padding-left: 8px; padding-right: 8px; z-index: 20; }
+.pause .title { font-size: 24px; margin-bottom: 16px; }
+.pause .toggles { align-self: stretch; padding: 8px 32px; display: flex; flex-direction: column; gap: 8px; }
+.pause .chalk-btn { font-size: 18px; margin-top: 8px; }
+.pause .reset { margin-top: 32px; }
+.pause .resume { margin-top: 32px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; cursor: pointer; }
+.switch { position: relative; flex: none; width: 52px; height: 32px; border-radius: 16px; border: 2px solid #79747E; background: #36343B; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: #938F99; transition: all .15s; }
+.toggle.on .switch { background: var(--primary); border-color: var(--primary); }
+.toggle.on .switch::after { left: 22px; top: 2px; width: 24px; height: 24px; background: #fff; }
+
+/* ---------- Dialogs ---------- */
+.scrim { position: absolute; inset: 0; z-index: 30; display: none; }
+.scrim.open { display: block; }
+.scrim.dim { background: rgba(0, 0, 0, .6); }
+
+.picker {
+    position: absolute;
+    left: 50%; bottom: calc(var(--nav-h) + 0px);
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    padding: 11px 11px 8px;
+    border: 3px solid var(--white);
+    border-bottom: none;
+    border-radius: 7px 7px 0 0;
+    background: url("chalkboard.jpg") center / cover;
+    animation: slide-up .2s;
+}
+.hc .picker { background: #252529; }
+.picker .tile { width: 45px; height: 45px; margin: 0; font-size: 28px; }
+.picker .tile:nth-child(5) { margin-left: -4px; }
+@keyframes slide-up { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
+
+.popup {
+    position: absolute;
+    left: 16px; right: 16px; top: 50%;
+    transform: translateY(-50%);
+    margin: 8px;
+    padding: 24px 32px;
+    border: 3px solid var(--white);
+    border-radius: 7px;
+    text-align: center;
+    background: url("green_chalkboard.webp") center / 100% 100%;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .5);
+    animation: fade-in .2s;
+}
+.hc .popup { background: #252529; }
+.popup .title { font-size: 26px; }
+.popup .tiles { height: 50px; margin-top: 16px; display: flex; align-items: center; justify-content: center; }
+.popup .info { margin-top: 8px; white-space: pre-line; line-height: 1.4; }
+.popup .buttons { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 24px; }
+.popup h3 { font-size: 18px; font-weight: normal; margin: 12px 0 4px; }
+.popup p { margin: 0; text-align: left; font-family: "Architects Daughter", sans-serif; line-height: 1.35; }
+
+.toast {
+    position: absolute;
+    z-index: 60;
+    left: 50%; bottom: calc(var(--nav-h) + 64px);
+    max-width: 85%;
+    transform: translateX(-50%);
+    padding: 10px 16px;
+    border-radius: 20px;
+    background: rgba(40, 40, 40, .95);
+    color: #fff;
+    font: 14px/1.35 system-ui, sans-serif;
+    text-align: center;
+    opacity: 0;
+    transition: opacity .25s;
+    pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+
+/* ---------- Title ---------- */
+.title { align-items: center; padding-left: 32px; padding-right: 32px; }
+.title .cap { width: 100%; height: 80px; object-fit: contain; margin-top: 8px; flex: none; }
+.title .cap.flip { transform: rotate(180deg); margin: 0 0 8px; }
+.title .title-logo { width: calc(100% - 64px); margin-top: 8px; flex: none; }
+.title .title-controls { width: 100%; margin-top: auto; }
+.title .row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.title .new-game { font-size: 24px; margin: 4px 0 16px; padding: 14px 32px; }
+.title .new-game::before { background-image: url("new_game.webp"); }
+.hc .title .new-game::before { background: var(--light-grey); }
+.divider {
+    height: 4px;
+    margin: 0 0 12px;
+    background: var(--no);
+    -webkit-mask: url("divider.png") center / 100% 100%;
+    mask: url("divider.png") center / 100% 100%;
+}
+.hc .divider { -webkit-mask: none; mask: none; height: 2px; }
+
+/* ChalkSeekBar: the divider texture as the track, bright up to the thumb */
+.slider-wrap { position: relative; margin: 0 0 12px; --p: 0%; }
+.slider-wrap::before {
+    content: "";
+    position: absolute;
+    left: 10px; right: 10px; top: 12px;
+    height: 4px;
+    background: linear-gradient(90deg, var(--white) var(--p), rgba(245, 245, 245, .4) var(--p));
+    -webkit-mask: url("divider.png") center / 100% 100%;
+    mask: url("divider.png") center / 100% 100%;
+    pointer-events: none;
+}
+.hc .slider-wrap::before { -webkit-mask: none; mask: none; }
+.chalk-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.chalk-slider::-webkit-slider-runnable-track { height: 28px; background: none; }
+.chalk-slider::-moz-range-track { height: 28px; background: none; }
+.chalk-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    margin-top: 4px;
+    border-radius: 50%;
+    background: var(--white);
+}
+.chalk-slider::-moz-range-thumb { width: 20px; height: 20px; border: none; border-radius: 50%; background: var(--white); }
+
+/* ---------- Share ---------- */
+.share { padding-left: 16px; padding-right: 16px; }
+.share .content { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+.share .tiles { display: flex; justify-content: center; }
+.share .block { text-align: center; padding: 0 16px; }
+.share .rows { padding: 0 32px; }
+.share .row { display: flex; justify-content: space-between; margin-top: 12px; }
+.share .toggles { padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
+.share .buttons { display: flex; gap: 16px; justify-content: center; margin: 32px 0 16px; }
+.share .buttons .chalk-btn { flex: 1; max-width: 250px; min-width: 0; height: 40px; padding: 0 8px; }
+.popup .record { margin-top: 8px; }

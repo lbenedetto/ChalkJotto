@@ -4,60 +4,141 @@
 <head>
     <title>Jotto Challenge Puzzle</title>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Architects+Daughter">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
+    <meta name="theme-color" content="#1c4c34">
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Jotto Challenge Puzzle" />
     <meta property="og:description" content="You've been challenged to complete a Jotto puzzle" />
     <meta property="og:image" content="https://i.imgur.com/hsgodJc.png" />
     <meta property="og:image:width" content="1024" />
     <meta property="og:image:height" content="500" />
-    <meta property="og:image" content="https://i.imgur.com/Kq3faT3.png" />
-    <meta property="og:image:width" content="726" />
-    <meta property="og:image:height" content="354" />
-
-    <style>
-        body {
-            background: #29503E;
-            margin: 0;
-            padding: 0;
-            -webkit-text-size-adjust: 100%;
-            -ms-text-size-adjust: 100%;
-            font-family: "Architects Daughter", sans-serif;
-            color: white;
-            font-size: 25px;
-        }
-
-        table,
-        td {
-            border-collapse: collapse;
-            mso-table-lspace: 0;
-            mso-table-rspace: 0;
-        }
-
-        img {
-            border: 0;
-            height: auto;
-            line-height: 100%;
-            outline: none;
-            text-decoration: none;
-            -ms-interpolation-mode: bicubic;
-        }
-
-        p {
-            display: block;
-            margin: 13px 30px;
-        }
-    </style>
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="challenge/chawp.otf" as="font" type="font/otf" crossorigin>
+    <link rel="stylesheet" href="challenge/game.css?v=3">
 </head>
 
 <body>
-<div style="margin: auto 0;text-align:center; align-content: center; width:100%; max-width:670px; background-image: url('https://i.imgur.com/pOC57So.jpg')">
-    <img src="https://i.imgur.com/dxFDUES.png" style="width:90%; max-width:600px; margin-top: 50px;"/>
-    <p style="text-align: center; font-size: 30px; margin-top: 60px;">You've been challenged to complete a Jotto puzzle!</p>
-    <p style="text-align: left; margin-top: 60px;">If you're seeing this page, you need to install the app Chalk Jotto.</p>
-    <p style="text-align: left; margin-top: 30px; margin-bottom: 80px">If you already have Chalk Jotto, make sure to open the url using the app instead of your browser.</p>
-    <a style="width: 90%; max-width: 640px;" href='https://play.google.com/store/apps/details?id=com.benedetto.chalkjotto&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' style="width: 90%; max-width: 640px;" src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png'/></a>
+<div class="page">
+    <div class="phone">
+        <div class="screen" id="screen">
+            <div class="status-bar">
+                <span id="clock">9:41</span>
+                <span class="camera"></span>
+                <span class="icons">
+                    <svg viewBox="0 0 24 24"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+                    <svg viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+                </span>
+            </div>
+
+            <!-- Title (fragment_title.xml), without the app-only buttons -->
+            <section class="view title board-bg" id="viewTitle">
+                <img class="cap" src="challenge/cap.png" alt="">
+                <img class="title-logo" id="titleLogo" alt="Chalk Jotto">
+                <div class="title-controls">
+                    <div class="divider"></div>
+                    <div class="row"><span>Fewest guesses</span><span id="titleFewest">?</span></div>
+                    <div class="row"><span>Fastest time</span><span id="titleFastest">?</span></div>
+                    <div class="divider"></div>
+                    <div class="row"><span>Difficulty</span><span id="titleDifficulty">Normal</span></div>
+                    <div class="slider-wrap"><input type="range" class="chalk-slider" id="sliderDifficulty" min="0" max="2" step="1" aria-label="Difficulty"></div>
+                    <div class="row"><span>Word Length</span><span id="titleLength">5</span></div>
+                    <div class="slider-wrap"><input type="range" class="chalk-slider" id="sliderLength" min="4" max="7" step="1" aria-label="Word Length"></div>
+                    <div class="divider"></div>
+                </div>
+                <button class="chalk-btn new-game press pen" id="buttonNewGame">New Game</button>
+                <img class="cap flip" src="challenge/cap.png" alt="">
+            </section>
+
+            <!-- Accept challenge (AcceptChallengeFragment) -->
+            <section class="view accept board-bg" id="viewAccept">
+                <div class="content" id="acceptContent">
+                    <div class="block">
+                        <div>You've been challenged to deduce a word:</div>
+                        <div class="rows">
+                            <div class="row"><span>Difficulty</span><span id="acceptDifficulty"></span></div>
+                            <div class="row"><span>Word Length</span><span id="acceptLength"></span></div>
+                        </div>
+                    </div>
+                    <div class="block" id="acceptSolvedIn">
+                        <div>Your challenger was able to solve it in:</div>
+                        <div class="rows">
+                            <div class="row"><span>Guesses</span><span id="acceptGuesses"></span></div>
+                            <div class="row"><span>Time</span><span id="acceptTime"></span></div>
+                        </div>
+                    </div>
+                    <div class="block" id="acceptLost">
+                        <div>Your challenger gave up before they could solve it.</div>
+                    </div>
+                    <div>
+                        <p class="note" id="acceptShared"></p>
+                        <p class="note" id="acceptNoGuesses">You must complete the challenge with only the guesses provided by your challenger.</p>
+                    </div>
+                </div>
+                <div class="buttons" id="acceptButtons">
+                    <a class="chalk-btn press" id="buttonGetApp" target="_blank" rel="noopener"
+                       href="https://play.google.com/store/apps/details?id=com.benedetto.chalkjotto">Get the app</a>
+                    <button class="chalk-btn press pen" data-tint="green" id="buttonAccept">Accept challenge</button>
+                </div>
+            </section>
+
+            <!-- Game (activity_game.xml) -->
+            <section class="view game board-bg" id="viewGame">
+                <div class="topbar">
+                    <div class="line">
+                        <span class="left">Guesses:<span id="guessCount" style="margin-left:2px">0</span><span class="overtime" id="overtime" hidden></span></span>
+                        <span class="right"><span class="timer" id="timer">00:00</span><span class="pause-btn press pen" id="buttonPause" role="button" aria-label="Pause Button"></span></span>
+                    </div>
+                    <div class="line"><span>Guessed Words</span><span>Matching Letters</span></div>
+                </div>
+                <div class="guesses" id="guesses"></div>
+                <div class="input-row" id="inputRow"></div>
+                <div class="keyboard" id="keyboard"></div>
+            </section>
+
+            <!-- Share challenge (ShareChallengeFragment) -->
+            <section class="view share board-bg" id="viewShare">
+                <div class="content">
+                    <div class="tiles" id="shareTiles"></div>
+                    <div class="block" id="shareExplanation"></div>
+                    <div class="rows block">
+                        <div class="row" id="shareGuessesRow"><span>Guesses</span><span id="shareGuesses"></span></div>
+                        <div class="row" id="shareTimeRow"><span>Time</span><span id="shareTime"></span></div>
+                        <div class="row"><span>Difficulty</span><span id="shareDifficulty"></span></div>
+                        <div class="row"><span>Word Length</span><span id="shareLength"></span></div>
+                    </div>
+                    <div class="toggles" id="shareToggles"></div>
+                </div>
+                <div class="buttons">
+                    <button class="chalk-btn press" id="buttonShareDone">Done</button>
+                    <button class="chalk-btn press pen" data-tint="green" id="buttonShare">Share challenge</button>
+                </div>
+            </section>
+
+            <!-- Pause (activity_pause.xml) -->
+            <section class="view pause board-bg" id="viewPause">
+                <div class="title">Game Paused</div>
+                <div class="toggles" id="toggles"></div>
+                <button class="chalk-btn press reset" data-tint="red" id="buttonReset">Reset Colors</button>
+                <button class="chalk-btn press pen" data-tint="orange" id="buttonGiveUp">Give Up</button>
+                <button class="chalk-btn press" data-tint="green" id="buttonTutorial">Show Tutorial</button>
+                <button class="chalk-btn press resume" id="buttonResume">Resume</button>
+            </section>
+
+            <div class="scrim" id="scrim"></div>
+            <div class="toast" id="toast"></div>
+            <div class="gesture-bar"></div>
+        </div>
+    </div>
+
+    <div class="side">
+        <img class="logo" src="https://i.imgur.com/dxFDUES.png" alt="Chalk Jotto"/>
+        <h1 id="sideTitle">You've been challenged to complete a Jotto puzzle!</h1>
+        <p>You can play it right here. For the full game, with new words, lessons, challenges and achievements, get Chalk Jotto.</p>
+        <a class="open-app" id="openInApp" href="#">Open in Chalk Jotto</a>
+        <p>If you already have Chalk Jotto, open the link with the app instead of your browser.</p>
+        <a class="badge" href='https://play.google.com/store/apps/details?id=com.benedetto.chalkjotto&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png'/></a>
+    </div>
 </div>
+<script src="challenge/game.js?v=3"></script>
 </body>
 </html>
