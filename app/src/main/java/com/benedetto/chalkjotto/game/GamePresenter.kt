@@ -13,6 +13,7 @@ import com.benedetto.chalkjotto.definitions.Sound.tapSound
 import androidx.lifecycle.lifecycleScope
 import com.benedetto.chalkjotto.dialogs.GameOverDialog
 import com.benedetto.chalkjotto.database.AppDatabase
+import com.benedetto.chalkjotto.database.session.GameSessions
 import com.benedetto.chalkjotto.database.achievement.AchievementManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -119,7 +120,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
                     model.clearEnteredWord()
                 }
                 else -> {
-                    if (DataManager.isPlayingPuzzle) {
+                    if (model.session.isPlayingPuzzle) {
                         Toast.makeText(view, R.string.lesson_no_new_guesses, Toast.LENGTH_SHORT).show()
                     }
                     view.setNumberOfGuesses(model.numGuesses)
@@ -199,7 +200,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
         model.isGameOver = true
         GameOverDialog(
             activity = view,
-            gameState = model.gameState,
+            session = model.session,
             oddsOfLuckyWin = model.luckyWinOdds,
             scope = view.lifecycleScope,
             onCloseAction = {
@@ -281,7 +282,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
                     view.setTimer(model.numSeconds)
                     // Save game every 10 seconds to recover from crash
                     if (model.numSeconds % 10 == 0L) {
-                        DataManager.gameState = model.gameState
+                        GameSessions.save(view, model.session)
                     }
                 }
             }

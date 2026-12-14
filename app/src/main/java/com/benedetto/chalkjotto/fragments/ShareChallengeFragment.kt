@@ -7,6 +7,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.benedetto.chalkjotto.database.session.GameSessions
+import com.benedetto.chalkjotto.game.GameState
+import kotlinx.coroutines.launch
 import com.benedetto.chalkjotto.MainActivity
 import com.benedetto.chalkjotto.R
 import com.benedetto.chalkjotto.TitleTag
@@ -25,10 +29,16 @@ class ShareChallengeFragment : Fragment() {
         binding = FragmentShareChallengeBinding.inflate(layoutInflater, container, false)
 
         val activity = requireActivity() as MainActivity
+        // Already in memory when arriving from a finished game; read from Room if the app was restored here
+        viewLifecycleOwner.lifecycleScope.launch {
+            val gameState = GameSessions.get(activity)?.state
+            if (gameState?.targetWord == null) activity.goToFragment(TitleTag) else bind(activity, gameState)
+        }
+        return binding.root
+    }
 
-        val gameState = DataManager.gameState!!
-
-        DataManager.gameState!!.targetWord!!.forEach { letter ->
+    private fun bind(activity: MainActivity, gameState: GameState) {
+        gameState.targetWord!!.forEach { letter ->
             val tile = newBlankTile(activity)
             tile.text = "$letter"
             binding.layoutInputGuessWord.addView(tile)
@@ -110,8 +120,6 @@ class ShareChallengeFragment : Fragment() {
             activity.goToFragment(TitleTag)
         }
         binding.buttonDone.setOnTouchListener(ScaleOnTouch)
-
-        return binding.root
     }
 
     private fun toast(str: Int) {

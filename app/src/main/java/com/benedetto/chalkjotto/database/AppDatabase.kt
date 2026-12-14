@@ -19,6 +19,8 @@ import com.benedetto.chalkjotto.database.content.ContentImport
 import com.benedetto.chalkjotto.database.content.ContentVersion
 import com.benedetto.chalkjotto.database.gamerecord.GameRecord
 import com.benedetto.chalkjotto.database.gamerecord.GameRecordDao
+import com.benedetto.chalkjotto.database.session.GameSessionDao
+import com.benedetto.chalkjotto.database.session.GameSessionRow
 import com.benedetto.chalkjotto.database.word.Word
 import com.benedetto.chalkjotto.database.word.WordDao
 
@@ -33,7 +35,7 @@ class Converters {
 @Database(
     entities = [
         GameRecord::class, Achievement::class,
-        Word::class, ChallengeBoard::class, ChallengeGuess::class, ContentVersion::class
+        Word::class, ChallengeBoard::class, ChallengeGuess::class, ContentVersion::class, GameSessionRow::class
     ],
     version = 3,
     exportSchema = false
@@ -44,6 +46,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun achievementDao(): AchievementDao
     abstract fun challengeDao(): ChallengeDao
     abstract fun wordDao(): WordDao
+    abstract fun gameSessionDao(): GameSessionDao
 
     companion object {
         @Volatile
@@ -77,6 +80,8 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `challenge_guesses` (`challengeId` INTEGER NOT NULL, `position` INTEGER NOT NULL, `wordId` INTEGER NOT NULL, PRIMARY KEY(`challengeId`, `position`), FOREIGN KEY(`challengeId`) REFERENCES `challenges`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`wordId`) REFERENCES `words`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_challenge_guesses_wordId` ON `challenge_guesses` (`wordId`)")
                 db.execSQL("CREATE TABLE IF NOT EXISTS `content_version` (`id` INTEGER NOT NULL, `version` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                // Saved games in SharedPreferences are not carried over
+                db.execSQL("CREATE TABLE IF NOT EXISTS `game_session` (`id` INTEGER NOT NULL, `state` TEXT NOT NULL, `allowSettingRecords` INTEGER NOT NULL, `lessonId` TEXT, `challengeId` INTEGER, `friendChallenge` INTEGER NOT NULL, PRIMARY KEY(`id`))")
             }
         }
 

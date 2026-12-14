@@ -12,6 +12,7 @@ import com.benedetto.chalkjotto.database.analytics.AnalyticsManager
 import com.benedetto.chalkjotto.database.AppDatabase
 import com.benedetto.chalkjotto.database.gamerecord.GameMode
 import com.benedetto.chalkjotto.database.gamerecord.GameRecord
+import com.benedetto.chalkjotto.database.session.GameSession
 import com.benedetto.chalkjotto.definitions.DataManager
 import com.benedetto.chalkjotto.definitions.ScaleOnTouch
 import com.benedetto.chalkjotto.definitions.Sound.tapSound
@@ -27,24 +28,26 @@ import kotlinx.coroutines.withContext
 
 class GameOverDialog(
     var activity: Activity,
-    var gameState: GameState,
+    var session: GameSession,
     var oddsOfLuckyWin: Int,
     var scope: CoroutineScope,
     var onCloseAction: () -> Unit
 ) {
 
+    private val gameState: GameState get() = session.state
+
     fun show() {
         val binding = DialogGameOverBinding.inflate(activity.layoutInflater)
         val popupWindow = PopupDialog(activity, binding.root)
 
-        val hideAnswer = !gameState.didWin && DataManager.isPlayingPuzzle
+        val hideAnswer = !gameState.didWin && session.isPlayingPuzzle
         val inputGuessWordLayout = binding.layoutInputGuessWord
         gameState.targetWord!!.toCharArray().forEach { character ->
             val tile = newBlankTile(activity)
             tile.text = if (hideAnswer) "?" else character.toString()
             inputGuessWordLayout.addView(tile)
         }
-        val activeChallenge = DataManager.activeChallenge
+        val activeChallenge = session.challengeId
 
         scope.launch(Dispatchers.IO) {
             val db = AppDatabase.getInstance(activity)
@@ -123,7 +126,7 @@ class GameOverDialog(
                     )
                 }
             }
-            DataManager.activeLesson?.takeIf { gameState.didWin || gameState.numGuesses > 0 }?.let { lessonId ->
+            session.lessonId?.takeIf { gameState.didWin || gameState.numGuesses > 0 }?.let { lessonId ->
                 AnalyticsManager.uploadLesson(lessonId, gameState.numGuesses, gameState.numSeconds, gameState.didWin)
             }
             if (newlyUnlocked.isNotEmpty()) {

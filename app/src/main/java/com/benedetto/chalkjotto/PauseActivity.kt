@@ -7,6 +7,9 @@ import android.view.View
 import android.view.WindowManager
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContract
+import androidx.lifecycle.lifecycleScope
+import com.benedetto.chalkjotto.database.session.GameSessions
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,12 +60,13 @@ class PauseActivity : JottoActivity() {
             exit(GIVE_UP)
         }
 
-        Lessons.byId(DataManager.activeLesson)?.let { lesson ->
+        lifecycleScope.launch {
+            val lesson = Lessons.byId(GameSessions.get(this@PauseActivity)?.lessonId) ?: return@launch
             binding.buttonShowLesson.visibility = View.VISIBLE
             binding.buttonShowLesson.setOnTouchListener(ScaleOnTouch)
             binding.buttonShowLesson.setOnClickListener {
                 tapSound()
-                showLessonReminderDialog(lesson, this)
+                showLessonReminderDialog(lesson, this@PauseActivity)
             }
         }
 

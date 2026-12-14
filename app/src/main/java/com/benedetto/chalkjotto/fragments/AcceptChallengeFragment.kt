@@ -13,6 +13,8 @@ import com.benedetto.chalkjotto.R
 import com.benedetto.chalkjotto.TitleTag
 import com.benedetto.chalkjotto.database.AppDatabase
 import com.benedetto.chalkjotto.database.achievement.AchievementManager
+import com.benedetto.chalkjotto.database.session.GameSession
+import com.benedetto.chalkjotto.database.session.GameSessions
 import com.benedetto.chalkjotto.databinding.FragmentAcceptChallengeBinding
 import com.benedetto.chalkjotto.definitions.*
 import com.benedetto.chalkjotto.game.GameActivity
@@ -53,10 +55,8 @@ class AcceptChallengeFragment : Fragment() {
                 "Failed to load challenge. Try updating your app, or submitting the challenge URL to me in a bug report",
                 Toast.LENGTH_LONG
             ).show()
-            if (DataManager.isGameInProgress) {
-                startGame.launch(null)
-            } else {
-                activity.goToFragment(TitleTag)
+            viewLifecycleOwner.lifecycleScope.launch {
+                if (GameSessions.isGameInProgress(activity)) startGame.launch(null) else activity.goToFragment(TitleTag)
             }
             return binding.root
         }
@@ -89,10 +89,12 @@ class AcceptChallengeFragment : Fragment() {
             binding.tvExplanationGuessesNotAllowed.visibility = View.GONE
         }
 
-        if (DataManager.isGameInProgress) {
-            binding.tvOverwriteExistingGame.setText(R.string.accept_challenge_explanation_overwrite)
-        } else {
-            binding.tvOverwriteExistingGame.visibility = View.GONE
+        binding.tvOverwriteExistingGame.visibility = View.GONE
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (GameSessions.isGameInProgress(activity)) {
+                binding.tvOverwriteExistingGame.setText(R.string.accept_challenge_explanation_overwrite)
+                binding.tvOverwriteExistingGame.visibility = View.VISIBLE
+            }
         }
 
         binding.buttonCancel.setOnClickListener {
@@ -103,13 +105,10 @@ class AcceptChallengeFragment : Fragment() {
 
         binding.buttonAcceptChallenge.setOnClickListener {
             gameState.sanitize()
-            DataManager.activeLesson = null
-            DataManager.activeChallenge = null
-            DataManager.activeFriendChallenge = true
             if (sharingDeductions || sharingGuesses) {
                 gameState.allowSettingRecords = false
             }
-            DataManager.gameState = gameState
+            GameSessions.start(activity, GameSession(gameState, friendChallenge = true))
             startGame.launch(null)
         }
         binding.buttonAcceptChallenge.setOnTouchListener(ScaleOnTouch + PenClickOnTouch)

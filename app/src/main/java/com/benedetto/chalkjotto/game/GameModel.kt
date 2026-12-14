@@ -1,15 +1,17 @@
 package com.benedetto.chalkjotto.game
 
+import com.benedetto.chalkjotto.database.session.GameSession
 import com.benedetto.chalkjotto.database.word.WordDao
 import com.benedetto.chalkjotto.definitions.Key
 import com.benedetto.chalkjotto.definitions.KeyState
 
 class GameModel private constructor(
         var keys: HashMap<Char, Key>,
-        val gameState: GameState,
+        val session: GameSession,
         private val words: WordDao,
         /** Words of this length in any target tier, the "lucky win" odds. */
         val luckyWinOdds: Int) {
+    val gameState get() = session.state
     var enteredWord = StringBuilder()
 
     var numSeconds by gameState::numSeconds
@@ -35,12 +37,13 @@ class GameModel private constructor(
 
     companion object {
         /** Picks a target word if the game has none yet. */
-        suspend fun load(keys: HashMap<Char, Key>, gameState: GameState, words: WordDao): GameModel {
+        suspend fun load(keys: HashMap<Char, Key>, session: GameSession, words: WordDao): GameModel {
+            val gameState = session.state
             if (gameState.targetWord == null) {
                 gameState.targetWord = words.randomTarget(gameState.wordLength, gameState.wordDifficulty)
                     ?: error("No ${gameState.wordLength}-letter target words for difficulty ${gameState.wordDifficulty}")
             }
-            return GameModel(keys, gameState, words, words.targetCount(gameState.wordLength))
+            return GameModel(keys, session, words, words.targetCount(gameState.wordLength))
         }
     }
 }

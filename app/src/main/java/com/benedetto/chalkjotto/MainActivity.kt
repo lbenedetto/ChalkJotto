@@ -9,6 +9,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
 import com.benedetto.chalkjotto.databinding.ActivityMainBinding
 import com.benedetto.chalkjotto.database.AppDatabase
+import com.benedetto.chalkjotto.database.session.GameSessions
 import com.benedetto.chalkjotto.definitions.AchievementPopup
 import com.benedetto.chalkjotto.definitions.DataManager
 import com.benedetto.chalkjotto.definitions.fitToWindowInsets
@@ -33,6 +34,11 @@ class MainActivity : JottoActivity() {
     private var activeFragmentTag = MutableLiveData(TitleTag)
     lateinit var binding: ActivityMainBinding
 
+    /** Registered up front so a result still arrives if this activity is recreated while the game runs. */
+    private val resumeGame = registerForActivityResult(GameActivity.Contract()) {
+        goToFragment(it.destination)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -42,14 +48,10 @@ class MainActivity : JottoActivity() {
         val payload = intent.data?.getQueryParameter("payload")
         when {
             payload != null -> goToFragment(AcceptChallengeTag)
-            DataManager.isGameInProgress -> {
-                registerForActivityResult(GameActivity.Contract()) {
-                    goToFragment(it.destination)
-                }.launch(null)
-            }
-
             savedInstanceState != null -> return
-            else -> goToFragment(TitleTag)
+            else -> lifecycleScope.launch {
+                if (GameSessions.isGameInProgress(this@MainActivity)) resumeGame.launch(null) else goToFragment(TitleTag)
+            }
         }
 
         val doNothingCallback = onBackPressedDispatcher.addCallback(this) {}

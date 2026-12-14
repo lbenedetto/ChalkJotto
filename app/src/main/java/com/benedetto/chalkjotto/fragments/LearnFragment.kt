@@ -13,6 +13,8 @@ import com.benedetto.chalkjotto.MainActivity
 import com.benedetto.chalkjotto.R
 import com.benedetto.chalkjotto.database.AppDatabase
 import com.benedetto.chalkjotto.database.achievement.AchievementManager
+import com.benedetto.chalkjotto.database.session.GameSession
+import com.benedetto.chalkjotto.database.session.GameSessions
 import com.benedetto.chalkjotto.databinding.FragmentLearnBinding
 import com.benedetto.chalkjotto.databinding.LessonBinding
 import com.benedetto.chalkjotto.definitions.AchievementPopup
@@ -34,19 +36,18 @@ class LearnFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         startGame = registerForActivityResult(GameActivity.Contract()) { result ->
             if (result.didWin) {
-                DataManager.activeLesson?.let { onLessonCompleted(it) }
+                val context = requireContext()
+                lifecycleScope.launch {
+                    GameSessions.get(context)?.lessonId?.let { onLessonCompleted(it) }
+                }
             }
-            DataManager.activeLesson = null
             (requireActivity() as MainActivity).goToFragment(result.destination)
         }
         super.onCreate(savedInstanceState)
     }
 
     private fun startLesson(lesson: Lesson) {
-        DataManager.activeLesson = lesson.id
-        DataManager.activeChallenge = null
-        DataManager.activeFriendChallenge = false
-        DataManager.gameState = lesson.newGameState()
+        GameSessions.start(requireContext(), GameSession(lesson.newGameState(), lessonId = lesson.id))
         startGame.launch(null)
     }
 

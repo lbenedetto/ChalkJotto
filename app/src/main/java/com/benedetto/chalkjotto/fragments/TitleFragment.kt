@@ -21,6 +21,8 @@ import com.benedetto.chalkjotto.SettingsTag
 import com.benedetto.chalkjotto.StatsTag
 import com.benedetto.chalkjotto.TutorialTag
 import com.benedetto.chalkjotto.database.AppDatabase
+import com.benedetto.chalkjotto.database.session.GameSession
+import com.benedetto.chalkjotto.database.session.GameSessions
 import com.benedetto.chalkjotto.databinding.FragmentTitleBinding
 import com.benedetto.chalkjotto.definitions.*
 import com.benedetto.chalkjotto.definitions.Sound.tapSound
@@ -62,7 +64,6 @@ class TitleFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         startGame = registerForActivityResult(GameActivity.Contract()) {
-            DataManager.activeChallenge = null
             (requireActivity() as MainActivity).goToFragment(it.destination)
         }
 
@@ -80,9 +81,6 @@ class TitleFragment : Fragment() {
 
         // TODO: Add a way to create challenge with a custom word
         binding.buttonNewGame.setOnClickListener {
-            DataManager.activeLesson = null
-            DataManager.activeChallenge = null
-            DataManager.activeFriendChallenge = false
             if (DataManager.hasSeenTutorial) {
                 startGame.launch(null)
             } else {
@@ -222,10 +220,7 @@ class TitleFragment : Fragment() {
             }
             val start = {
                 DataManager.hasSeenChallengeExplanation = true
-                DataManager.activeLesson = null
-                DataManager.activeFriendChallenge = false
-                DataManager.activeChallenge = challenge.id
-                DataManager.gameState = challenge.newGameState()
+                GameSessions.start(activity, GameSession(challenge.newGameState(), challengeId = challenge.id))
                 startGame.launch(null)
             }
             if (DataManager.hasSeenChallengeExplanation) {

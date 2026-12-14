@@ -15,6 +15,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import com.benedetto.chalkjotto.database.AppDatabase
+import com.benedetto.chalkjotto.database.session.GameSession
+import com.benedetto.chalkjotto.database.session.GameSessions
 import com.benedetto.chalkjotto.JottoActivity
 import com.benedetto.chalkjotto.PauseActivity
 import com.benedetto.chalkjotto.R
@@ -40,11 +42,6 @@ class GameActivity : JottoActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityGameBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        val wordDifficulty = DataManager.difficulty
-        val wordLength = DataManager.wordLength
-
-        val gameState = DataManager.gameState?.takeUnless { it.isGameOver }
-            ?: GameState.newGame(wordDifficulty, wordLength)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             binding.layoutTableLabels.updatePadding(top = insets.top)
@@ -55,7 +52,12 @@ class GameActivity : JottoActivity() {
         val board = listOf(binding.svGuessedWords, binding.layoutInputGuessWord, binding.layoutKeyboard)
         board.forEach { it.alpha = 0f }
         lifecycleScope.launch {
-            gameModel = GameModel.load(getKeyHashMap(), gameState, AppDatabase.getInstance(this@GameActivity).wordDao())
+            val context = this@GameActivity
+            val saved = GameSessions.get(context)?.takeUnless { it.state.isGameOver }
+            val session = saved ?: GameSession(GameState.newGame(DataManager.difficulty, DataManager.wordLength))
+            gameModel = GameModel.load(getKeyHashMap(), session, AppDatabase.getInstance(context).wordDao())
+            // Started once the target word is picked, so a restored game never lacks one
+            if (saved == null) GameSessions.start(context, session)
             gamePresenter = GamePresenter(gameModel, this@GameActivity)
             bindControls()
             board.forEach { it.animate().alpha(1f).setDuration(150).start() }
@@ -147,7 +149,7 @@ class GameActivity : JottoActivity() {
         AchievementPopup.setTarget(null)
         if (!isLoaded) return
         gamePresenter.onPause()
-        DataManager.gameState = gameModel.gameState
+        GameSessions.save(this, gameModel.session)
     }
 
     override fun onStart() {
