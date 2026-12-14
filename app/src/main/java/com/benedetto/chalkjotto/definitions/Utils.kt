@@ -28,8 +28,10 @@ fun View.fitToWindowInsets() {
     }
 }
 
-operator fun View.OnTouchListener.plus(other: View.OnTouchListener): View.OnTouchListener {
-    return ConfigurableOnTouchListener().addBehavior(this).addBehavior(other)
+operator fun View.OnTouchListener.plus(other: View.OnTouchListener) = View.OnTouchListener { v, event ->
+    this@plus.onTouch(v, event)
+    other.onTouch(v, event)
+    false
 }
 
 fun dpToPx(dp: Int): Int {

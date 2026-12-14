@@ -4,8 +4,9 @@ import android.content.Context
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.google.firebase.crashlytics.FirebaseCrashlytics
+import java.io.DataInputStream
 import java.io.File
-import java.io.IOException
+import java.nio.ByteBuffer
 
 /**
  * Keeps the content tables (`words`, `challenges`, `challenge_guesses`) in step with `assets/content.db`,
@@ -31,16 +32,8 @@ class ContentImport(context: Context) : RoomDatabase.Callback() {
     /** `PRAGMA user_version`: four big-endian bytes at offset 60 of the SQLite header. */
     private fun bundledVersion(): Long {
         val header = ByteArray(HEADER_SIZE)
-        context.assets.open(ASSET).use { input ->
-            var read = 0
-            while (read < header.size) {
-                val n = input.read(header, read, header.size - read)
-                if (n < 0) throw IOException("$ASSET: truncated header")
-                read += n
-            }
-        }
-        if (!header.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)) throw IOException("$ASSET: not a SQLite file")
-        return (60 until 64).fold(0L) { v, i -> (v shl 8) or (header[i].toLong() and 0xFF) }
+        context.assets.open(ASSET).use { DataInputStream(it).readFully(header) }
+        return ByteBuffer.wrap(header).getInt(60).toLong() and 0xFFFFFFFFL
     }
 
     private fun storedVersion(db: SupportSQLiteDatabase): Long? =
@@ -70,9 +63,7 @@ class ContentImport(context: Context) : RoomDatabase.Callback() {
 
     companion object {
         const val ASSET = "content.db"
-        private const val HEADER_SIZE = 100
-        /** "SQLite format 3" and its NUL terminator. */
-        private val MAGIC = "SQLite format 3".toByteArray() + 0.toByte()
+        private const val HEADER_SIZE = 64
 
         private val REFRESH = listOf(
             """

@@ -201,11 +201,7 @@ private fun AchievementGrid(
                     modifier = Modifier.width(labelWidth)
                 )
                 for (len in lengths) {
-                    val all = if (tier.isTiered) {
-                        AchievementId.TIERS.map { Achievement(tier, difficulty.ordinal, len, it) }
-                    } else {
-                        listOf(Achievement(tier, difficulty.ordinal, len))
-                    }
+                    val all = tier.levels(difficulty.ordinal, len)
                     val best = all.lastOrNull { unlocked.contains(it) }
                     AchievementCell(
                         achievementId = tier,
@@ -304,11 +300,7 @@ private fun AchievementDetailsDialog(
     val resources = LocalResources.current
     val id = selected.id
     val untiered = Achievement(id, selected.difficulty, selected.length)
-    val levels = if (id.isTiered) {
-        AchievementId.TIERS.map { Achievement(id, selected.difficulty, selected.length, it) }
-    } else {
-        listOf(untiered)
-    }
+    val levels = id.levels(selected.difficulty, selected.length)
     val best = levels.lastOrNull { unlocked.contains(it) }
     val white = colorResource(R.color.white)
     val shape = RoundedCornerShape(7.dp)

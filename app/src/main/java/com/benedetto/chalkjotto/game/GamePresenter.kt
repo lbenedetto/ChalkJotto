@@ -1,8 +1,6 @@
 package com.benedetto.chalkjotto.game
 
 import android.annotation.SuppressLint
-import android.os.Handler
-import android.os.Looper
 import android.view.animation.AnimationUtils
 import android.widget.TextView
 import android.widget.Toast
@@ -17,53 +15,29 @@ import com.benedetto.chalkjotto.dialogs.GameOverDialog
 import com.benedetto.chalkjotto.database.AppDatabase
 import com.benedetto.chalkjotto.database.achievement.AchievementManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.benedetto.chalkjotto.dialogs.showColorPickerDialog
 
 @SuppressLint("InflateParams", "ClickableViewAccessibility")
 class GamePresenter(private val model: GameModel, val view: GameActivity) {
-    private var mTimer: Runnable
-    private var mHandler = Handler(Looper.getMainLooper())
-    private var mIsRunning = false
+    private var timer: Job? = null
+    private val isRunning get() = timer != null
     private var showPauseScreenOnResume = false
 
     init {
         //TODO: Maybe switch to countdown/guess limit when completing a challenge
-        mTimer = object : Runnable {
-            override fun run() {
-                model.numSeconds++
-                view.setTimer(model.numSeconds)
-                // Save game every 10 seconds to recover from crash
-                if (model.numSeconds % 10 == 0L) {
-                    DataManager.gameState = model.gameState
-                }
-                if (mIsRunning) mHandler.postDelayed(this, 1000)
-            }
-        }
         view.refillUserInputFieldWithTiles()
 
         model.gameState.guessedWords.forEach { word ->
             displayGuessedWord(word, false)
         }
 
-        model.keys.forEach { (character, key) ->
-            when {
-                model.gameState.redLetters.contains("$character") -> {
-                    key.updateState(KeyState.NO)
-                }
-                model.gameState.greenLetters.contains("$character") -> {
-                    key.updateState(KeyState.YES)
-                }
-                model.gameState.yellowLetters.contains("$character") -> {
-                    key.updateState(KeyState.MAYBE)
-                }
-                model.gameState.blueLetters.contains("$character") -> {
-                    key.updateState(KeyState.MAYBE_BLUE)
-                }
-                model.gameState.pinkLetters.contains("$character") -> {
-                    key.updateState(KeyState.MAYBE_PINK)
-                }
-            }
+        model.keys.forEach { [character, key] ->
+            listOf(KeyState.NO, KeyState.YES, KeyState.MAYBE, KeyState.MAYBE_BLUE, KeyState.MAYBE_PINK)
+                .firstOrNull { model.gameState.lettersFor(it)?.contains("$character") == true }
+                ?.let(key::updateState)
 
             key.view.setOnTouchListener(ScaleOnTouch)
             key.view.setOnClickListener {
@@ -201,36 +175,20 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
     }
 
     private fun deduceRedTiles(matchingTiles: Int) {
-        var greenTiles = 0
-        model.enteredWord.toString().toCharArray()
-            .distinct()
-            .forEach {
-                if (model.keys[it]?.state == KeyState.YES) {
-                    greenTiles++
-                }
-            }
+        val greenTiles = model.enteredWord.toSet().count { model.keys[it]?.state == KeyState.YES }
         if (greenTiles == matchingTiles) {
             model.enteredWord
-                .map { model.keys[it] }
-                .filterNotNull()
+                .mapNotNull { model.keys[it] }
                 .filter { it.state == KeyState.BLANK }
                 .forEach { model.updateState(it, KeyState.NO) }
         }
     }
 
     private fun deduceGreenTiles(matchingTiles: Int) {
-        var nonRedTiles = 0
-        model.enteredWord.toString().toCharArray()
-            .distinct()
-            .forEach {
-                if (model.keys[it]?.state != KeyState.NO) {
-                    nonRedTiles++
-                }
-            }
+        val nonRedTiles = model.enteredWord.toSet().count { model.keys[it]?.state != KeyState.NO }
         if (nonRedTiles == matchingTiles) {
             model.enteredWord
-                .map { model.keys[it] }
-                .filterNotNull()
+                .mapNotNull { model.keys[it] }
                 .filter { it.state != KeyState.NO }
                 .forEach { model.updateState(it, KeyState.YES) }
         }
@@ -270,15 +228,15 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
     }
 
     fun pauseClicked() {
-        if (mIsRunning) pause() else play()
+        if (isRunning) pause() else play()
     }
 
 
     private fun pause(showPauseScreen: Boolean = true) {
-        if (mIsRunning) {
+        if (isRunning) {
             view.setPaused()
-            mIsRunning = false
-            mHandler.removeCallbacks(mTimer)
+            timer?.cancel()
+            timer = null
             if (!model.isGameOver) {
                 if (showPauseScreen) {
                     pauseScreen.launch(null)
@@ -306,7 +264,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
         when (resultCode) {
             PauseActivity.RESUME -> play()
             PauseActivity.RESET -> {
-                model.keys.forEach { (_, key) -> model.updateState(key, KeyState.BLANK) }
+                model.keys.forEach { [_, key] -> model.updateState(key, KeyState.BLANK) }
                 play()
             }
             PauseActivity.GIVE_UP -> exitToTitle(false)
@@ -314,10 +272,19 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
     }
 
     fun play() {
-        if (!mIsRunning && !model.isGameOver) {
+        if (!isRunning && !model.isGameOver) {
             view.setResumed()
-            mIsRunning = true
-            mHandler.postDelayed(mTimer, 1000)
+            timer = view.lifecycleScope.launch {
+                while (true) {
+                    delay(1000)
+                    model.numSeconds++
+                    view.setTimer(model.numSeconds)
+                    // Save game every 10 seconds to recover from crash
+                    if (model.numSeconds % 10 == 0L) {
+                        DataManager.gameState = model.gameState
+                    }
+                }
+            }
         }
     }
 }

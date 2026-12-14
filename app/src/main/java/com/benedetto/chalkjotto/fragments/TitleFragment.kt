@@ -34,9 +34,15 @@ import kotlinx.coroutines.withContext
 import com.benedetto.chalkjotto.database.gamerecord.GameMode
 import android.widget.Toast
 import com.benedetto.chalkjotto.dialogs.showPuzzleDialog
-import java.util.Locale
 
 private const val MIN_WORD_LENGTH = 4
+
+private fun SeekBar.onProgressChanged(action: (Int) -> Unit) =
+    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) = action(progress)
+        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+        override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+    })
 
 class TitleFragment : Fragment() {
     private lateinit var binding: FragmentTitleBinding
@@ -81,62 +87,36 @@ class TitleFragment : Fragment() {
         }
         binding.buttonChallenge.setOnTouchListener(ScaleOnTouch)
 
-        binding.buttonHelp.setOnClickListener {
-            tapSound()
-            activity.goToFragment(AboutTag)
-        }
-        binding.buttonHelp.setOnTouchListener(ScaleOnTouch)
-
-        binding.buttonStats.setOnClickListener {
-            tapSound()
-            activity.goToFragment(StatsTag)
-        }
-        binding.buttonStats.setOnTouchListener(ScaleOnTouch)
-
-        binding.buttonLearn.setOnClickListener {
-            tapSound()
-            activity.goToFragment(LearnTag)
-        }
-        binding.buttonLearn.setOnTouchListener(ScaleOnTouch)
-
-        binding.seekBarWordDifficulty.setOnSeekBarChangeListener(object :
-            SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                DataManager.difficulty = progress
-                binding.textViewWordDifficulty.text = activity.getString(Difficulty.entries[progress].displayName)
-                updateReadouts()
+        listOf(
+            binding.buttonHelp to AboutTag,
+            binding.buttonStats to StatsTag,
+            binding.buttonLearn to LearnTag,
+            binding.buttonSettings to SettingsTag,
+            binding.buttonAchievements to AchievementsTag,
+        ).forEach { (button, tag) ->
+            button.setOnClickListener {
+                tapSound()
+                activity.goToFragment(tag)
             }
+            button.setOnTouchListener(ScaleOnTouch)
+        }
 
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-        })
+        binding.seekBarWordDifficulty.onProgressChanged { progress ->
+            DataManager.difficulty = progress
+            binding.textViewWordDifficulty.text = activity.getString(Difficulty.entries[progress].displayName)
+            updateReadouts()
+        }
 
-        binding.seekBarWordLength.setOnSeekBarChangeListener(object :
-            SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                val len = progress + MIN_WORD_LENGTH
-                DataManager.wordLength = len
-                binding.textViewWordLength.text = String.format(Locale.getDefault(), "%d", len)
-                updateReadouts()
-            }
-
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-        })
+        binding.seekBarWordLength.onProgressChanged { progress ->
+            val len = progress + MIN_WORD_LENGTH
+            DataManager.wordLength = len
+            binding.textViewWordLength.text = len.toString()
+            updateReadouts()
+        }
 
         binding.seekBarWordDifficulty.progress = DataManager.difficulty
         binding.seekBarWordLength.progress = DataManager.wordLength - MIN_WORD_LENGTH
 
-        binding.buttonSettings.setOnClickListener {
-            tapSound()
-            activity.goToFragment(SettingsTag)
-        }
-        binding.buttonSettings.setOnTouchListener(ScaleOnTouch)
-
-        binding.buttonAchievements.setOnClickListener {
-            tapSound()
-            activity.goToFragment(AchievementsTag)
-        }
         if (BuildConfig.DEBUG) {
             binding.buttonAchievements.setOnLongClickListener {
                 debugUnlockRandomAchievements()
@@ -148,8 +128,6 @@ class TitleFragment : Fragment() {
                 true
             }
         }
-        binding.buttonAchievements.setOnTouchListener(ScaleOnTouch)
-
 
         return binding.root
     }
@@ -235,11 +213,7 @@ class TitleFragment : Fragment() {
         for (id in listOf(AchievementId.WIN, AchievementId.FAST, AchievementId.EFFICIENT, AchievementId.CHALLENGE)) {
             for (d in difficulties) {
                 for (l in lengths) {
-                    if (id.isTiered) {
-                        AchievementId.TIERS.forEach { candidates.add(Achievement(id, d, l, it)) }
-                    } else {
-                        candidates.add(Achievement(id, d, l))
-                    }
+                    candidates += id.levels(d, l)
                 }
             }
         }

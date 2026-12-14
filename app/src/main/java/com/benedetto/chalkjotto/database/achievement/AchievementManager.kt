@@ -18,7 +18,7 @@ object AchievementManager {
 
         val unlocked = mutableListOf<Achievement>()
         unlock(dao, Achievement.create(AchievementId.WIN, game))?.let { unlocked.add(it) }
-        unlockTiers(FAST, game.numSeconds, game, dao)?.let { unlocked.add(it) }
+        unlockTiers(FAST, game.wordDifficulty, game.wordLength, dao) { game.numSeconds <= it }?.let { unlocked.add(it) }
         if (!game.isInOvertime()) unlocked += checkLettersFound(game, dao)
         return unlocked
     }
@@ -26,30 +26,30 @@ object AchievementManager {
     suspend fun checkLettersFound(game: GameState, dao: AchievementDao): List<Achievement> {
         if (!game.allowSettingRecords) return emptyList()
         val unlocked = mutableListOf<Achievement>()
-        unlockTiers(EFFICIENT, game.numGuesses, game, dao)?.let { unlocked.add(it) }
+        unlockTiers(EFFICIENT, game.wordDifficulty, game.wordLength, dao) { game.numGuesses <= it }?.let { unlocked.add(it) }
         if (game.numGuesses == 1L) {
             unlock(dao, Achievement(AchievementId.LUCKY))?.let { unlocked.add(it) }
         }
         return unlocked
     }
 
-    private suspend fun unlockTiers(id: AchievementId, value: Long, game: GameState, dao: AchievementDao): Achievement? {
+    /** Unlocks every tier of [id] whose threshold is [reached], returning the highest newly unlocked one. */
+    private suspend fun unlockTiers(
+        id: AchievementId,
+        difficulty: Int,
+        wordLength: Int,
+        dao: AchievementDao,
+        reached: (threshold: Long) -> Boolean
+    ): Achievement? {
         return AchievementId.TIERS
-            .filter { tier -> value <= id.threshold(game.wordDifficulty, game.wordLength, tier) }
-            .mapNotNull { tier -> unlock(dao, Achievement.create(id, game, tier)) }
+            .filter { tier -> reached(id.threshold(difficulty, wordLength, tier)) }
+            .mapNotNull { tier -> unlock(dao, Achievement(id, difficulty, wordLength, tier)) }
             .lastOrNull()
     }
 
     /** Unlocks every CHALLENGE tier reached by having solved [solvedCount] boards of this length and difficulty. */
-    suspend fun checkChallenges(wordLength: Int, difficulty: Int, solvedCount: Int, dao: AchievementDao): List<Achievement> {
-        val id = AchievementId.CHALLENGE
-        return listOfNotNull(
-            AchievementId.TIERS
-                .filter { tier -> solvedCount >= id.threshold(difficulty, wordLength, tier) }
-                .mapNotNull { tier -> unlock(dao, Achievement(id, difficulty, wordLength, tier)) }
-                .lastOrNull()
-        )
-    }
+    suspend fun checkChallenges(wordLength: Int, difficulty: Int, solvedCount: Int, dao: AchievementDao): List<Achievement> =
+        listOfNotNull(unlockTiers(AchievementId.CHALLENGE, difficulty, wordLength, dao) { solvedCount >= it })
 
     suspend fun awardSimple(id: AchievementId, dao: AchievementDao): Achievement? {
         return unlock(dao, Achievement(id))

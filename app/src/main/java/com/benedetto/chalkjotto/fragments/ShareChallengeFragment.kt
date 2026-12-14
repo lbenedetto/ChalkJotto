@@ -6,7 +6,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import com.benedetto.chalkjotto.MainActivity
 import com.benedetto.chalkjotto.R
@@ -52,29 +51,22 @@ class ShareChallengeFragment : Fragment() {
         binding.textViewWordDifficulty.setText(Difficulty.entries[gameState.wordDifficulty].displayName)
         binding.textViewWordLength.text = "${gameState.wordLength}"
 
-        binding.tvShareGuessesToggleLabel.setOnTouchListener(ScaleOnTouch)
-        binding.tvShareGuessesToggleLabel.setOnClickListener {
-            Sound.tapSound()
-            toast(R.string.share_your_guesses_explanation)
-        }
-
-        binding.tvShareDeductionsToggleLabel.setOnTouchListener(ScaleOnTouch)
-        binding.tvShareDeductionsToggleLabel.setOnClickListener {
-            Sound.tapSound()
-            toast(R.string.share_your_deductions_explanation)
-        }
-
-        binding.tvAllowNewGuessesToggleLabel.setOnTouchListener(ScaleOnTouch)
-        binding.tvAllowNewGuessesToggleLabel.setOnClickListener {
-            Sound.tapSound()
-            toast(R.string.allow_new_guesses_explanation)
+        listOf(
+            binding.tvShareGuessesToggleLabel to R.string.share_your_guesses_explanation,
+            binding.tvShareDeductionsToggleLabel to R.string.share_your_deductions_explanation,
+            binding.tvAllowNewGuessesToggleLabel to R.string.allow_new_guesses_explanation,
+        ).forEach { [label, explanation] ->
+            label.setOnTouchListener(ScaleOnTouch)
+            label.setOnClickListener {
+                Sound.tapSound()
+                toast(explanation)
+            }
         }
 
         binding.switchShareGuesses.setOnTouchListener(ScaleOnTouch)
         binding.switchShareGuesses.setOnClickListener {
             Sound.tapSound()
-            val switch = it as SwitchCompat
-            if (!switch.isChecked
+            if (!binding.switchShareGuesses.isChecked
                 && !binding.switchAllowNewGuesses.isChecked
             ) {
                 binding.switchAllowNewGuesses.isChecked = true
@@ -82,23 +74,13 @@ class ShareChallengeFragment : Fragment() {
         }
 
         binding.switchShareDeductions.setOnTouchListener(ScaleOnTouch)
-        binding.switchShareDeductions.setOnClickListener {
-            Sound.tapSound()
-            val switch = it as SwitchCompat
-            if (!switch.isChecked
-                && !binding.switchShareGuesses.isChecked
-                && !binding.switchAllowNewGuesses.isChecked
-            ) {
-                binding.switchAllowNewGuesses.isChecked = true
-            }
-        }
+        binding.switchShareDeductions.setOnClickListener { Sound.tapSound() }
 
         binding.switchAllowNewGuesses.setOnTouchListener(ScaleOnTouch)
         binding.switchAllowNewGuesses.setOnClickListener {
             Sound.tapSound()
-            val switch = it as SwitchCompat
             // If we don't allow new guesses, we must share existing guesses
-            if (!switch.isChecked
+            if (!binding.switchAllowNewGuesses.isChecked
                 && !binding.switchShareGuesses.isChecked
             ) {
                 binding.switchShareGuesses.isChecked = true

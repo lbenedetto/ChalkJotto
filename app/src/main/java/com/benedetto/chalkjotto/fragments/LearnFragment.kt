@@ -75,7 +75,7 @@ class LearnFragment : Fragment() {
         binding.buttonShowTutorial.setOnTouchListener(ScaleOnTouch)
         binding.buttonShowTutorial.setOnClickListener {
             Sound.tapSound()
-            showTutorialDialog(activity, false)
+            showTutorialDialog(activity)
         }
 
         return binding.root

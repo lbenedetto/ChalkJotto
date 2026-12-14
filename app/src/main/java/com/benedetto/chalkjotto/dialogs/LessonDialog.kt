@@ -11,11 +11,17 @@ fun showLessonDialog(lesson: Lesson, activity: Activity, onStart: () -> Unit) =
     showPuzzleDialog(lesson.explanation(activity), activity, onStart)
 
 /** Explains a lesson or challenge and starts it on continue. */
-fun showPuzzleDialog(text: CharSequence, activity: Activity, onStart: () -> Unit) {
+fun showPuzzleDialog(
+    text: CharSequence,
+    activity: Activity,
+    onStart: () -> Unit = {},
+    buttonText: CharSequence? = null
+) {
     val binding = DialogLessonBinding.inflate(activity.layoutInflater)
     val popupWindow = PopupDialog(activity, binding.root)
 
     binding.tvLesson.text = text
+    if (buttonText != null) binding.buttonContinue.text = buttonText
 
     binding.buttonContinue.setOnTouchListener(ScaleOnTouch)
     binding.buttonContinue.setOnClickListener {
@@ -27,17 +33,5 @@ fun showPuzzleDialog(text: CharSequence, activity: Activity, onStart: () -> Unit
     popupWindow.show()
 }
 
-fun showLessonReminderDialog(lesson: Lesson, activity: Activity) {
-    val binding = DialogLessonBinding.inflate(activity.layoutInflater)
-    val popupWindow = PopupDialog(activity, binding.root)
-
-    binding.tvLesson.text = lesson.explanation(activity)
-    binding.buttonContinue.text = activity.getString(R.string.got_it)
-    binding.buttonContinue.setOnTouchListener(ScaleOnTouch)
-    binding.buttonContinue.setOnClickListener {
-        Sound.tapSound()
-        popupWindow.dismiss()
-    }
-
-    popupWindow.show()
-}
+fun showLessonReminderDialog(lesson: Lesson, activity: Activity) =
+    showPuzzleDialog(lesson.explanation(activity), activity, buttonText = activity.getString(R.string.got_it))

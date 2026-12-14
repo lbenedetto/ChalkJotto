@@ -23,6 +23,7 @@ import com.benedetto.chalkjotto.game.GameState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class GameOverDialog(
     var activity: Activity,
@@ -57,7 +58,7 @@ class GameOverDialog(
                 val previousFastestTime = dao.getFastestTime(gameState.wordDifficulty, gameState.wordLength, GameMode.CLASSIC)
 
                 if (previousFewestGuesses != null && previousFewestGuesses > gameState.numGuesses) {
-                    activity.runOnUiThread {
+                    withContext(Dispatchers.Main) {
                         binding.textViewInfo2.text = activity.getString(
                             R.string.fewest_guesses_improved,
                             previousFewestGuesses
@@ -65,7 +66,7 @@ class GameOverDialog(
                     }
                 }
                 if (gameState.didWin && previousFastestTime != null && previousFastestTime > gameState.numSeconds) {
-                    activity.runOnUiThread {
+                    withContext(Dispatchers.Main) {
                         binding.textViewInfo3.text = activity.getString(
                             R.string.fastest_time_improved,
                             secondsToTimeDisplay(previousFastestTime)
@@ -85,7 +86,7 @@ class GameOverDialog(
                 )
                 dao.insert(record)
                 if (!DataManager.analyticsConsentShown) {
-                    activity.runOnUiThread { showConsentPanel(binding, record) }
+                    withContext(Dispatchers.Main) { showConsentPanel(binding, record) }
                 } else {
                     AnalyticsManager.upload(record)
                 }
@@ -181,34 +182,23 @@ class GameOverDialog(
         }
 
         var clicked = false
+        fun close(destination: String) {
+            clicked = true
+            tapSound()
+            popupWindow.dismiss()
+            val intent = Intent()
+            intent.putExtra(DESTINATION, destination)
+            intent.putExtra(DID_WIN, gameState.didWin)
+            activity.setResult(Activity.RESULT_OK, intent)
+            onCloseAction()
+        }
         binding.buttonContinue.setOnTouchListener(ScaleOnTouch)
-        binding.buttonContinue.setOnClickListener {
-            clicked = true
-            tapSound()
-            popupWindow.dismiss()
-            val intent = Intent()
-            intent.putExtra(DESTINATION, TitleTag)
-            intent.putExtra(DID_WIN, gameState.didWin)
-            activity.setResult(Activity.RESULT_OK, intent)
-            onCloseAction()
-        }
-
+        binding.buttonContinue.setOnClickListener { close(TitleTag) }
         binding.buttonChallengeAFriend.setOnTouchListener(ScaleOnTouch)
-        binding.buttonChallengeAFriend.setOnClickListener {
-            clicked = true
-            tapSound()
-            popupWindow.dismiss()
-            val intent = Intent()
-            intent.putExtra(DESTINATION, ShareChallengeTag)
-            intent.putExtra(DID_WIN, gameState.didWin)
-            activity.setResult(Activity.RESULT_OK, intent)
-            onCloseAction()
-        }
+        binding.buttonChallengeAFriend.setOnClickListener { close(ShareChallengeTag) }
 
         popupWindow.setOnDismissListener {
-            if (!clicked) {
-                binding.buttonContinue.callOnClick()
-            }
+            if (!clicked) close(TitleTag)
         }
         popupWindow.show()
     }

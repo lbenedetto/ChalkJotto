@@ -7,22 +7,13 @@ import androidx.room.Query
 
 @Dao
 interface AchievementDao {
+    /** Returns the new row id, or -1 if it was already unlocked. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun save(achievement: Achievement)
+    suspend fun save(achievement: Achievement): Long
 
-    suspend fun isUnlocked(achievement: Achievement) : Boolean {
-        return findById(achievement.id, achievement.difficulty, achievement.length, achievement.tier) != null
-    }
-
-    suspend fun unlock(achievement: Achievement) : Achievement? {
-        if (isUnlocked(achievement)) return null
-        save(achievement)
-        return achievement
-    }
+    suspend fun unlock(achievement: Achievement): Achievement? =
+        achievement.takeIf { save(it) != -1L }
 
     @Query("SELECT * FROM achievements")
     suspend fun getAll(): List<Achievement>
-
-    @Query("SELECT * FROM achievements WHERE id = :id AND difficulty = :difficulty AND length = :length AND tier = :tier")
-    suspend fun findById(id: AchievementId, difficulty: Int, length: Int, tier: Int): Achievement?
 }

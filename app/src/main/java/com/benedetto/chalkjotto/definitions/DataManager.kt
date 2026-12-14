@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.benedetto.chalkjotto.game.GameState
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import androidx.core.content.edit
+import kotlinx.serialization.json.Json
 
 object DataManager {
     private lateinit var prefs: SharedPreferences
@@ -20,20 +21,7 @@ object DataManager {
     private const val SOUND_ENABLED = "soundEnabled"
     private const val HIGH_CONTRAST_MODE_ENABLED = "highContrastModeEnabled"
     private const val ASSISTANCE_ENABLED = "assistanceEnabled"
-    private const val GAME_STATE_GREEN_LETTERS = "gameState_greenLetters"
-    private const val GAME_STATE_YELLOW_LETTERS = "gameState_yellowLetters"
-    private const val GAME_STATE_BLUE_LETTERS = "gameState_blueLetters"
-    private const val GAME_STATE_PINK_LETTERS = "gameState_pinkLetters"
-    private const val GAME_STATE_RED_LETTERS = "gameState_redLetters"
-    private const val GAME_STATE_GUESSED_WORDS = "gameState_guessedWords"
-    private const val GAME_STATE_TARGET_WORD = "gameState_targetWord"
-    private const val GAME_STATE_WORD_DIFFICULTY = "gameState_wordDifficulty"
-    private const val GAME_STATE_WORD_LENGTH = "gameState_wordLength"
-    private const val GAME_STATE_NUM_SECONDS = "gameState_numSeconds"
-    private const val GAME_STATE_NUM_GUESSES = "gameState_numGuesses"
-    private const val GAME_STATE_IS_GAME_OVER = "gameState_isGameOver"
-    private const val GAME_STATE_DID_WIN = "gameState_didWin"
-    private const val GAME_STATE_ALLOW_NEW_GUESSES = "gameState_allowNewGuesses"
+    private const val GAME_STATE = "gameState"
     private const val GAME_STATE_ALLOW_SETTING_RECORDS = "gameState_allowSettingRecords"
     private const val ANALYTICS_ENABLED = "analyticsEnabled"
     private const val ANALYTICS_CONSENT_SHOWN = "analyticsConsentShown"
@@ -118,80 +106,30 @@ object DataManager {
         put("LESSON_$lesson", true)
     }
 
-    var isGameInProgress: Boolean
-        get() {
-            return !prefs.getBoolean(GAME_STATE_IS_GAME_OVER, true)
-        }
-        set(value) = put(GAME_STATE_IS_GAME_OVER, !value)
+    val isGameInProgress: Boolean
+        get() = gameState?.isGameOver == false
 
     var gameState: GameState?
         get() {
-            try {
-                val targetWord = prefs.getString(GAME_STATE_TARGET_WORD, null) ?: return null
-                val greenLetters =
-                    prefs.getStringSet(GAME_STATE_GREEN_LETTERS, HashSet()) as HashSet<String>
-                val yellowLetters =
-                    prefs.getStringSet(GAME_STATE_YELLOW_LETTERS, HashSet()) as HashSet<String>
-                val blueLetters =
-                    prefs.getStringSet(GAME_STATE_BLUE_LETTERS, HashSet()) as HashSet<String>
-                val pinkLetters =
-                    prefs.getStringSet(GAME_STATE_PINK_LETTERS, HashSet()) as HashSet<String>
-                val redLetters =
-                    prefs.getStringSet(GAME_STATE_RED_LETTERS, HashSet()) as HashSet<String>
-                val guessedWords = prefs.getString(GAME_STATE_GUESSED_WORDS, "") ?: ""
-                val wordDifficulty = prefs.getInt(GAME_STATE_WORD_DIFFICULTY, 0)
-                val wordLength = prefs.getInt(GAME_STATE_WORD_LENGTH, 5)
-                val numSeconds = prefs.getLong(GAME_STATE_NUM_SECONDS, 0)
-                val numGuesses = prefs.getLong(GAME_STATE_NUM_GUESSES, 0)
-                val isGameOver = prefs.getBoolean(GAME_STATE_IS_GAME_OVER, false)
-                val didWin = prefs.getBoolean(GAME_STATE_DID_WIN, false)
-                val allowNewGuesses = prefs.getBoolean(GAME_STATE_ALLOW_NEW_GUESSES, true)
-                val allowSettingRecords = prefs.getBoolean(GAME_STATE_ALLOW_SETTING_RECORDS, true)
-
-                return GameState(
-                    greenLetters = greenLetters,
-                    yellowLetters = yellowLetters,
-                    blueLetters = blueLetters,
-                    pinkLetters = pinkLetters,
-                    redLetters = redLetters,
-                    guessedWords = guessedWords.split(",")
-                        .filter { it.isNotBlank() }
-                        .toMutableList(),
-                    targetWord = targetWord,
-                    wordDifficulty = wordDifficulty,
-                    wordLength = wordLength,
-                    numSeconds = numSeconds,
-                    numGuesses = numGuesses,
-                    isGameOver = isGameOver,
-                    didWin = didWin,
-                    allowNewGuesses = allowNewGuesses,
-                    allowSettingRecords = allowSettingRecords
-                )
+            val json = prefs.getString(GAME_STATE, null) ?: return null
+            return try {
+                Json.decodeFromString<GameState>(json).apply {
+                    allowSettingRecords = prefs.getBoolean(GAME_STATE_ALLOW_SETTING_RECORDS, true)
+                }
             } catch (e: Exception) {
                 FirebaseCrashlytics.getInstance().recordException(e)
-                return null
+                null
             }
         }
         set(value) = prefs.edit {
-            putString(GAME_STATE_TARGET_WORD, value?.targetWord)
-            if (value != null) {
-                putStringSet(GAME_STATE_GREEN_LETTERS, value.greenLetters)
-                putStringSet(GAME_STATE_YELLOW_LETTERS, value.yellowLetters)
-                putStringSet(GAME_STATE_BLUE_LETTERS, value.blueLetters)
-                putStringSet(GAME_STATE_PINK_LETTERS, value.pinkLetters)
-                putStringSet(GAME_STATE_RED_LETTERS, value.redLetters)
-                putString(GAME_STATE_GUESSED_WORDS, value.guessedWords.joinToString(","))
-                putInt(GAME_STATE_WORD_DIFFICULTY, value.wordDifficulty)
-                putInt(GAME_STATE_WORD_LENGTH, value.wordLength)
-                putLong(GAME_STATE_NUM_SECONDS, value.numSeconds)
-                putLong(GAME_STATE_NUM_GUESSES, value.numGuesses)
-                putBoolean(GAME_STATE_IS_GAME_OVER, value.isGameOver)
-                putBoolean(GAME_STATE_DID_WIN, value.didWin)
-                putBoolean(GAME_STATE_ALLOW_NEW_GUESSES, value.allowNewGuesses)
+            if (value == null) {
+                remove(GAME_STATE)
+                remove(GAME_STATE_ALLOW_SETTING_RECORDS)
+            } else {
+                putString(GAME_STATE, Json.encodeToString(value))
                 putBoolean(GAME_STATE_ALLOW_SETTING_RECORDS, value.allowSettingRecords)
             }
         }
-
 
     private fun put(key: String, value: Any?) = prefs.edit {
         when (value) {

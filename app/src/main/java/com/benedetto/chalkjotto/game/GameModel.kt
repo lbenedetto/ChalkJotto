@@ -6,55 +6,20 @@ import com.benedetto.chalkjotto.definitions.KeyState
 
 class GameModel private constructor(
         var keys: HashMap<Char, Key>,
-        var gameState: GameState,
+        val gameState: GameState,
         private val words: WordDao,
         /** Words of this length in any target tier, the "lucky win" odds. */
         val luckyWinOdds: Int) {
     var enteredWord = StringBuilder()
 
-    var numSeconds: Long
-        get() = gameState.numSeconds
-        set(value) {
-            gameState.numSeconds = value
-        }
-
-    var numGuesses: Long
-        get() = gameState.numGuesses
-        set(value) {
-            gameState.numGuesses = value
-        }
-
-    var isGameOver: Boolean
-        get() = gameState.isGameOver
-        set(value) {
-            gameState.isGameOver = value
-        }
-
-    var targetWord: String?
-        get() = gameState.targetWord
-        set(value) {
-            gameState.targetWord = value
-        }
+    var numSeconds by gameState::numSeconds
+    var numGuesses by gameState::numGuesses
+    var isGameOver by gameState::isGameOver
+    var targetWord by gameState::targetWord
 
     fun updateState(key: Key, newState: KeyState) {
-        when(key.state) {
-            KeyState.MAYBE -> gameState.yellowLetters.remove(key.letter)
-            KeyState.MAYBE_BLUE -> gameState.blueLetters.remove(key.letter)
-            KeyState.MAYBE_PINK -> gameState.pinkLetters.remove(key.letter)
-            KeyState.YES -> gameState.greenLetters.remove(key.letter)
-            KeyState.NO -> gameState.redLetters.remove(key.letter)
-            KeyState.BLANK -> {} // Do nothing
-        }
-
-        when(newState) {
-            KeyState.MAYBE -> gameState.yellowLetters.add(key.letter)
-            KeyState.MAYBE_BLUE -> gameState.blueLetters.add(key.letter)
-            KeyState.MAYBE_PINK -> gameState.pinkLetters.add(key.letter)
-            KeyState.YES -> gameState.greenLetters.add(key.letter)
-            KeyState.NO -> gameState.redLetters.add(key.letter)
-            KeyState.BLANK -> {} // Do nothing
-        }
-
+        gameState.lettersFor(key.state)?.remove(key.letter)
+        gameState.lettersFor(newState)?.add(key.letter)
         key.updateState(newState)
     }
 
@@ -64,17 +29,7 @@ class GameModel private constructor(
         enteredWord = StringBuilder()
     }
 
-    fun getNumberOfMatchingLetters(guess: String): Int {
-        var matchCount = 0
-        guess.toCharArray()
-                .distinct()
-                .forEach { letter ->
-                    if (targetWord!!.contains(letter)) {
-                        matchCount++
-                    }
-                }
-        return matchCount
-    }
+    fun getNumberOfMatchingLetters(guess: String): Int = guess.toSet().count { it in targetWord!! }
 
     fun isAnagram(guess: String): Boolean = gameState.isAnagramOfTarget(guess)
 

@@ -1,5 +1,6 @@
 package com.benedetto.chalkjotto.game
 
+import com.benedetto.chalkjotto.definitions.KeyState
 import com.benedetto.chalkjotto.definitions.decrypt
 import com.benedetto.chalkjotto.definitions.encrypt
 import com.google.android.gms.common.util.Base64Utils
@@ -41,13 +42,16 @@ data class GameState(
     var allowSettingRecords: Boolean = true
 ) {
 
-    fun hasDeductions(): Boolean {
-        return greenLetters.isNotEmpty()
-                || yellowLetters.isNotEmpty()
-                || blueLetters.isNotEmpty()
-                || pinkLetters.isNotEmpty()
-                || redLetters.isNotEmpty()
+    fun lettersFor(state: KeyState): MutableSet<String>? = when (state) {
+        KeyState.YES -> greenLetters
+        KeyState.MAYBE -> yellowLetters
+        KeyState.MAYBE_BLUE -> blueLetters
+        KeyState.MAYBE_PINK -> pinkLetters
+        KeyState.NO -> redLetters
+        KeyState.BLANK -> null
     }
+
+    fun hasDeductions(): Boolean = KeyState.entries.any { lettersFor(it)?.isNotEmpty() == true }
 
     /**
      * Sanitize a saved game state for use as challenge

@@ -1,44 +1,32 @@
 package com.benedetto.chalkjotto.definitions
 
-import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import com.benedetto.chalkjotto.definitions.Sound.penClickDownSound
 import com.benedetto.chalkjotto.definitions.Sound.penClickUpSound
 
 object PenClickOnTouch : View.OnTouchListener {
-    private var rect: Rect? = null
-    private var isOutSide = false
+    private var isPressed = false
 
     override fun onTouch(v: View?, event: MotionEvent?): Boolean {
         v!!
         event!!
-        when (event.action) {
+        when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                isOutSide = false
+                isPressed = true
                 penClickDownSound()
-                rect = Rect(v.left, v.top, v.right, v.bottom)
             }
 
-            MotionEvent.ACTION_MOVE -> {
-                if (!isOutSide) {
-                    if (!(rect != null && rect!!.contains(
-                            v.left + event.x.toInt(),
-                            v.top + event.y.toInt()
-                        ))
-                    ) {
-                        isOutSide = true
-                        penClickUpSound()
-                    } else {
-                        isOutSide = false
-                    }
-                }
-            }
+            MotionEvent.ACTION_MOVE -> if (!event.isInside(v)) release()
 
-            MotionEvent.ACTION_UP -> {
-                if (!isOutSide) penClickUpSound()
-            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> release()
         }
         return false
+    }
+
+    private fun release() {
+        if (!isPressed) return
+        isPressed = false
+        penClickUpSound()
     }
 }

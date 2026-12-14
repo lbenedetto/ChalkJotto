@@ -12,12 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.benedetto.chalkjotto.databinding.ActivityPauseBinding
@@ -25,7 +21,8 @@ import com.benedetto.chalkjotto.definitions.*
 import com.benedetto.chalkjotto.definitions.Sound.tapSound
 import com.benedetto.chalkjotto.dialogs.showLessonReminderDialog
 import com.benedetto.chalkjotto.dialogs.showTutorialDialog
-import com.benedetto.chalkjotto.fragments.SettingRow
+import com.benedetto.chalkjotto.fragments.ToggleRow
+import com.benedetto.chalkjotto.fragments.ToggleSetting
 
 
 class PauseActivity : JottoActivity() {
@@ -72,42 +69,19 @@ class PauseActivity : JottoActivity() {
         binding.buttonShowTutorial.setOnTouchListener(ScaleOnTouch)
         binding.buttonShowTutorial.setOnClickListener {
             tapSound()
-            showTutorialDialog(this, false)
+            showTutorialDialog(this)
         }
 
-        var soundEnabled by mutableStateOf(DataManager.soundEnabled)
-        var highContrastEnabled by mutableStateOf(DataManager.highContrastModeEnabled)
-        var vibrationEnabled by mutableStateOf(DataManager.vibrationEnabled)
-        var assistanceEnabled by mutableStateOf(DataManager.assistance)
-
+        val toggles = listOf(
+            ToggleSetting(R.string.sound, DataManager::soundEnabled),
+            ToggleSetting(R.string.high_contrast, DataManager::highContrastModeEnabled) {
+                themeUpdated(recreate = true)
+            },
+            ToggleSetting(R.string.vibration, DataManager::vibrationEnabled),
+            ToggleSetting(R.string.assistance, DataManager::assistance),
+        )
         binding.composeToggles.setContent {
-            PauseToggles(
-                soundEnabled = soundEnabled,
-                highContrastEnabled = highContrastEnabled,
-                vibrationEnabled = vibrationEnabled,
-                assistanceEnabled = assistanceEnabled,
-                onSoundChanged = { checked ->
-                    soundEnabled = checked
-                    DataManager.soundEnabled = checked
-                    tapSound()
-                },
-                onHighContrastChanged = { checked ->
-                    tapSound()
-                    highContrastEnabled = checked
-                    DataManager.highContrastModeEnabled = checked
-                    themeUpdated(recreate = true)
-                },
-                onVibrationChanged = { checked ->
-                    tapSound()
-                    vibrationEnabled = checked
-                    DataManager.vibrationEnabled = checked
-                },
-                onAssistanceChanged = { checked ->
-                    tapSound()
-                    assistanceEnabled = checked
-                    DataManager.assistance = checked
-                }
-            )
+            PauseToggles(toggles)
         }
         binding.root.fitToWindowInsets()
         onBackPressedDispatcher.addCallback(this) {
@@ -132,16 +106,7 @@ class PauseActivity : JottoActivity() {
 }
 
 @Composable
-fun PauseToggles(
-    soundEnabled: Boolean,
-    highContrastEnabled: Boolean,
-    vibrationEnabled: Boolean,
-    assistanceEnabled: Boolean,
-    onSoundChanged: (Boolean) -> Unit,
-    onHighContrastChanged: (Boolean) -> Unit,
-    onVibrationChanged: (Boolean) -> Unit,
-    onAssistanceChanged: (Boolean) -> Unit,
-) {
+fun PauseToggles(toggles: List<ToggleSetting>) {
     val fontFamily = FontFamily(getThemeFont(LocalContext.current))
     Column(
         modifier = Modifier
@@ -149,9 +114,6 @@ fun PauseToggles(
             .padding(horizontal = 32.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        SettingRow(stringResource(R.string.sound), soundEnabled, onSoundChanged, fontFamily)
-        SettingRow(stringResource(R.string.high_contrast), highContrastEnabled, onHighContrastChanged, fontFamily)
-        SettingRow(stringResource(R.string.vibration), vibrationEnabled, onVibrationChanged, fontFamily)
-        SettingRow(stringResource(R.string.assistance), assistanceEnabled, onAssistanceChanged, fontFamily)
+        toggles.forEach { ToggleRow(it, fontFamily) }
     }
 }

@@ -24,48 +24,21 @@ fun showColorPickerDialog(context: Context, key: Key, model: GameModel, anchor: 
     val inflater = (context.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater)
     val binding = KeystateMenuBinding.inflate(inflater, null, false)
 
-    binding.keyWhite.text = key.letter
-    binding.keyGreen.text = key.letter
-    binding.keyRed.text = key.letter
-    binding.keyYellow.text = key.letter
-    binding.keyBlue.text = key.letter
-    binding.keyPink.text = key.letter
-
-    binding.keyWhite.setOnTouchListener(ScaleOnTouch)
-    binding.keyWhite.setOnClickListener {
-        tapSound()
-        model.updateState(key, KeyState.BLANK)
-        dialog.dismiss()
-    }
-    binding.keyGreen.setOnTouchListener(ScaleOnTouch)
-    binding.keyGreen.setOnClickListener {
-        tapSound()
-        model.updateState(key, KeyState.YES)
-        dialog.dismiss()
-    }
-    binding.keyRed.setOnTouchListener(ScaleOnTouch)
-    binding.keyRed.setOnClickListener {
-        tapSound()
-        model.updateState(key, KeyState.NO)
-        dialog.dismiss()
-    }
-    binding.keyYellow.setOnTouchListener(ScaleOnTouch)
-    binding.keyYellow.setOnClickListener {
-        tapSound()
-        model.updateState(key, KeyState.MAYBE)
-        dialog.dismiss()
-    }
-    binding.keyBlue.setOnTouchListener(ScaleOnTouch)
-    binding.keyBlue.setOnClickListener {
-        tapSound()
-        model.updateState(key, KeyState.MAYBE_BLUE)
-        dialog.dismiss()
-    }
-    binding.keyPink.setOnTouchListener(ScaleOnTouch)
-    binding.keyPink.setOnClickListener {
-        tapSound()
-        model.updateState(key, KeyState.MAYBE_PINK)
-        dialog.dismiss()
+    mapOf(
+        binding.keyWhite to KeyState.BLANK,
+        binding.keyGreen to KeyState.YES,
+        binding.keyRed to KeyState.NO,
+        binding.keyYellow to KeyState.MAYBE,
+        binding.keyBlue to KeyState.MAYBE_BLUE,
+        binding.keyPink to KeyState.MAYBE_PINK,
+    ).forEach { [view, state] ->
+        view.text = key.letter
+        view.setOnTouchListener(ScaleOnTouch)
+        view.setOnClickListener {
+            tapSound()
+            model.updateState(key, state)
+            dialog.dismiss()
+        }
     }
 
     dialog.setContentView(binding.root)

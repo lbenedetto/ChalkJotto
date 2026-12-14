@@ -14,11 +14,13 @@ import com.benedetto.chalkjotto.databinding.FragmentStatsBinding
 import com.benedetto.chalkjotto.database.gamerecord.GameMode
 import com.benedetto.chalkjotto.database.gamerecord.GameRecord
 import com.benedetto.chalkjotto.database.gamerecord.GuessHistogramEntry
+import androidx.annotation.ColorRes
 import com.benedetto.chalkjotto.definitions.ScaleOnTouch
 import com.benedetto.chalkjotto.definitions.Sound.tapSound
 import com.benedetto.chalkjotto.definitions.getThemeFont
 import com.benedetto.chalkjotto.definitions.secondsToTimeDisplay
 import com.patrykandpatrick.vico.views.cartesian.CartesianChart
+import com.patrykandpatrick.vico.views.cartesian.CartesianChartView
 import com.patrykandpatrick.vico.views.cartesian.ScrollHandler
 import com.patrykandpatrick.vico.views.cartesian.Zoom
 import com.patrykandpatrick.vico.views.cartesian.ZoomHandler
@@ -26,10 +28,11 @@ import com.patrykandpatrick.vico.views.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.views.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.views.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.views.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.views.cartesian.data.columnSeries
-import com.patrykandpatrick.vico.views.cartesian.data.lineSeries
+import com.patrykandpatrick.vico.views.cartesian.data.ColumnCartesianLayerModel
 import com.patrykandpatrick.vico.views.cartesian.layer.ColumnCartesianLayer
 import com.patrykandpatrick.vico.views.cartesian.data.LineCartesianLayerModel
+import com.patrykandpatrick.vico.views.cartesian.data.columnModel
+import com.patrykandpatrick.vico.views.cartesian.data.lineModel
 import com.patrykandpatrick.vico.views.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.views.common.Fill
 import com.patrykandpatrick.vico.views.common.component.LineComponent
@@ -44,25 +47,12 @@ private val winFlagsKey = ExtraStore.Key<List<Boolean>>()
 
 class StatsFragment : Fragment() {
 
-    private val chartWhite by lazy { ContextCompat.getColor(requireContext(), R.color.white) }
-    private val chartWhiteFaint by lazy {
-        ContextCompat.getColor(
-            requireContext(),
-            R.color.whiteFaint
-        )
-    }
-    private val colorWin by lazy {
-        ContextCompat.getColor(
-            requireContext(),
-            R.color.colorLetterYes
-        )
-    }
-    private val colorLoss by lazy {
-        ContextCompat.getColor(
-            requireContext(),
-            R.color.colorLetterNo
-        )
-    }
+    private fun color(@ColorRes id: Int) = lazy { ContextCompat.getColor(requireContext(), id) }
+
+    private val chartWhite by color(R.color.white)
+    private val chartWhiteFaint by color(R.color.whiteFaint)
+    private val colorWin by color(R.color.colorLetterYes)
+    private val colorLoss by color(R.color.colorLetterNo)
 
     private lateinit var binding: FragmentStatsBinding
     private val viewModel: StatsViewModel by viewModels()
@@ -80,10 +70,11 @@ class StatsFragment : Fragment() {
 
         setupFilterChips()
         setupCharts()
-        updateDiffHighlight(viewModel.selectedDifficulty)
-        updateLenHighlight(viewModel.selectedWordLength)
-        updateModeHighlight(viewModel.selectedMode)
-        binding.chipHideLosses.alpha = if (viewModel.lossesHidden) 1.0f else 0.5f
+        val filters = viewModel.filters.value
+        updateHighlight(diffChips, filters.difficulty)
+        updateHighlight(lenChips, filters.wordLength)
+        updateModeHighlight(filters.mode)
+        binding.chipHideLosses.alpha = if (filters.hideLosses) 1.0f else 0.5f
 
         if (BuildConfig.DEBUG) {
             binding.tvTitle.setOnLongClickListener {
@@ -100,8 +91,8 @@ class StatsFragment : Fragment() {
                 binding.tvAvgTime.text =
                     state.avgSeconds?.let { secondsToTimeDisplay(it.toLong()) } ?: "—"
                 updateHistogramChart(state.guessHistogram)
-                updateGuessesTrendChart(state.trendRecords, state.guessesTrend)
-                updateTimeTrendChart(state.trendRecords, state.timeTrend)
+                updateTrendChart(binding.lineChartGuesses, binding.tvNoDataGuesses, guessesProducer, state.trendRecords, state.guessesTrend) { it.numGuesses }
+                updateTrendChart(binding.lineChartTime, binding.tvNoDataTime, timeProducer, state.trendRecords, state.timeTrend) { it.numSeconds }
             }
         }
 
@@ -135,55 +126,47 @@ class StatsFragment : Fragment() {
 
     /** Challenge boards block new guesses, so their guess counts are wrong attempts. */
     private fun updateModeHighlight(selected: Int) {
-        modeChips.forEach { (chip, value) -> chip.alpha = if (value == selected) 1.0f else 0.5f }
+        updateHighlight(modeChips, selected)
         val challenge = selected == GameMode.CHALLENGE
         binding.tvLabelAvgGuesses.setText(if (challenge) R.string.stats_avg_wrong_guesses else R.string.stats_avg_guesses)
         binding.tvGuessesChartTitle.setText(if (challenge) R.string.stats_wrong_guesses_chart_title else R.string.stats_guesses_chart_title)
         binding.tvGuessesHistogramTitle.setText(if (challenge) R.string.stats_wrong_guesses_histogram else R.string.stats_chart_histogram)
     }
 
-    private fun updateDiffHighlight(selected: Int?) {
-        diffChips.forEach { (chip, value) -> chip.alpha = if (value == selected) 1.0f else 0.5f }
+    private fun updateHighlight(chips: List<Pair<View, Any?>>, selected: Any?) {
+        chips.forEach { [chip, value] -> chip.alpha = if (value == selected) 1.0f else 0.5f }
     }
 
-    private fun updateLenHighlight(selected: Int?) {
-        lenChips.forEach { (chip, value) -> chip.alpha = if (value == selected) 1.0f else 0.5f }
+    private fun <T> setupChips(chips: List<Pair<View, T>>, onSelect: (T) -> Unit) {
+        chips.forEach { [chip, value] ->
+            chip.setOnTouchListener(ScaleOnTouch)
+            chip.setOnClickListener {
+                tapSound()
+                onSelect(value)
+            }
+        }
     }
 
     private fun setupFilterChips() {
         binding.chipHideLosses.setOnTouchListener(ScaleOnTouch)
         binding.chipHideLosses.setOnClickListener {
             tapSound()
-            val hide = !viewModel.lossesHidden
-            viewModel.setHideLosses(hide)
+            val hide = !viewModel.filters.value.hideLosses
+            viewModel.updateFilters { it.copy(hideLosses = hide) }
             binding.chipHideLosses.alpha = if (hide) 1.0f else 0.5f
         }
 
-        modeChips.forEach { (chip, value) ->
-            chip.setOnTouchListener(ScaleOnTouch)
-            chip.setOnClickListener {
-                tapSound()
-                viewModel.setMode(value)
-                updateModeHighlight(value)
-            }
+        setupChips(modeChips) { value ->
+            viewModel.updateFilters { it.copy(mode = value) }
+            updateModeHighlight(value)
         }
-
-        diffChips.forEach { (chip, value) ->
-            chip.setOnTouchListener(ScaleOnTouch)
-            chip.setOnClickListener {
-                tapSound()
-                viewModel.setDifficulty(value)
-                updateDiffHighlight(value)
-            }
+        setupChips(diffChips) { value ->
+            viewModel.updateFilters { it.copy(difficulty = value) }
+            updateHighlight(diffChips, value)
         }
-
-        lenChips.forEach { (chip, value) ->
-            chip.setOnTouchListener(ScaleOnTouch)
-            chip.setOnClickListener {
-                tapSound()
-                viewModel.setWordLength(value)
-                updateLenHighlight(value)
-            }
+        setupChips(lenChips) { value ->
+            viewModel.updateFilters { it.copy(wordLength = value) }
+            updateHighlight(lenChips, value)
         }
     }
 
@@ -236,36 +219,47 @@ class StatsFragment : Fragment() {
             maxZoom = Zoom.Content
         )
 
-        binding.barChartGuesses.chart = CartesianChart(
-            ColumnCartesianLayer(
-                ColumnCartesianLayer.ColumnProvider.series(
-                    LineComponent(
-                        fill = Fill(chartWhite),
-                        thicknessDp = 16f,
-                        shape = CorneredShape.rounded(allPercent = 20),
-                        strokeFill = Fill(chartWhiteFaint),
-                        strokeThicknessDp = 2f,
-                    )
-                )
-            ),
-            startAxis = VerticalAxis.start(
+        fun startAxis(valueFormatter: CartesianValueFormatter = CartesianValueFormatter.decimal()) =
+            VerticalAxis.start(
                 label = axisLabel(),
                 line = axisLine,
                 tick = axisTick,
                 tickLengthDp = 4f,
                 guideline = guideline,
+                valueFormatter = valueFormatter,
+            )
+
+        fun CartesianChartView.setup(chart: CartesianChart, producer: CartesianChartModelProducer) {
+            this.chart = chart
+            modelProducer = producer
+            scrollHandler = ScrollHandler(scrollEnabled = false)
+            zoomHandler = noScrollZoom
+        }
+
+        binding.barChartGuesses.setup(
+            CartesianChart(
+                ColumnCartesianLayer(
+                    ColumnCartesianLayer.ColumnProvider.series(
+                        LineComponent(
+                            fill = Fill(chartWhite),
+                            thicknessDp = 16f,
+                            shape = CorneredShape.rounded(allPercent = 20),
+                            strokeFill = Fill(chartWhiteFaint),
+                            strokeThicknessDp = 2f,
+                        )
+                    )
+                ),
+                startAxis = startAxis(),
+                bottomAxis = HorizontalAxis.bottom(
+                    label = axisLabel(),
+                    line = axisLine,
+                    tick = axisTick,
+                    tickLengthDp = 4f,
+                    valueFormatter = xLabelFormatter,
+                ),
             ),
-            bottomAxis = HorizontalAxis.bottom(
-                label = axisLabel(),
-                line = axisLine,
-                tick = axisTick,
-                tickLengthDp = 4f,
-                valueFormatter = xLabelFormatter,
-            ),
+            histogramProducer,
         )
-        binding.barChartGuesses.modelProducer = histogramProducer
-        binding.barChartGuesses.scrollHandler = ScrollHandler(scrollEnabled = false)
-        binding.barChartGuesses.zoomHandler = noScrollZoom
 
         val dataLine = LineCartesianLayer.Line(
             fill = LineCartesianLayer.LineFill.single(Fill(chartWhiteFaint)),
@@ -281,34 +275,20 @@ class StatsFragment : Fragment() {
             stroke = LineCartesianLayer.LineStroke.Continuous(thicknessDp = 2f),
         )
 
-        binding.lineChartGuesses.chart = CartesianChart(
-            LineCartesianLayer(LineCartesianLayer.LineProvider.series(dataLine, regressionLine)),
-            startAxis = VerticalAxis.start(
-                label = axisLabel(),
-                line = axisLine,
-                tick = axisTick,
-                tickLengthDp = 4f,
-                guideline = guideline,
+        binding.lineChartGuesses.setup(
+            CartesianChart(
+                LineCartesianLayer(LineCartesianLayer.LineProvider.series(dataLine, regressionLine)),
+                startAxis = startAxis(),
             ),
+            guessesProducer,
         )
-        binding.lineChartGuesses.modelProducer = guessesProducer
-        binding.lineChartGuesses.scrollHandler = ScrollHandler(scrollEnabled = false)
-        binding.lineChartGuesses.zoomHandler = noScrollZoom
-
-        binding.lineChartTime.chart = CartesianChart(
-            LineCartesianLayer(LineCartesianLayer.LineProvider.series(dataLine, regressionLine)),
-            startAxis = VerticalAxis.start(
-                label = axisLabel(),
-                line = axisLine,
-                tick = axisTick,
-                tickLengthDp = 4f,
-                guideline = guideline,
-                valueFormatter = timeLabelFormatter,
+        binding.lineChartTime.setup(
+            CartesianChart(
+                LineCartesianLayer(LineCartesianLayer.LineProvider.series(dataLine, regressionLine)),
+                startAxis = startAxis(timeLabelFormatter),
             ),
+            timeProducer,
         )
-        binding.lineChartTime.modelProducer = timeProducer
-        binding.lineChartTime.scrollHandler = ScrollHandler(scrollEnabled = false)
-        binding.lineChartTime.zoomHandler = noScrollZoom
     }
 
     private fun updateHistogramChart(histogram: List<GuessHistogramEntry>) {
@@ -316,7 +296,7 @@ class StatsFragment : Fragment() {
         if (histogram.isEmpty()) return
         viewLifecycleOwner.lifecycleScope.launch {
             histogramProducer.runTransaction {
-                columnSeries {
+                columnModel {
                     series(
                         x = histogram.map { it.numGuesses },
                         y = histogram.map { it.count })
@@ -332,30 +312,20 @@ class StatsFragment : Fragment() {
         noData.visibility = if (hasData) View.GONE else View.VISIBLE
     }
 
-    private fun updateGuessesTrendChart(records: List<GameRecord>, trend: LinearTrend?) {
-        showChart(binding.lineChartGuesses, binding.tvNoDataGuesses, records.isNotEmpty())
+    private fun updateTrendChart(
+        chart: View,
+        noData: View,
+        producer: CartesianChartModelProducer,
+        records: List<GameRecord>,
+        trend: LinearTrend?,
+        y: (GameRecord) -> Number,
+    ) {
+        showChart(chart, noData, records.isNotEmpty())
         if (records.isEmpty()) return
         viewLifecycleOwner.lifecycleScope.launch {
-            guessesProducer.runTransaction {
-                lineSeries {
-                    series(y = records.map { it.numGuesses })
-                    if (trend != null) series(
-                        x = listOf(trend.x0, trend.x1),
-                        y = listOf(trend.y0, trend.y1)
-                    )
-                }
-                extras { it[winFlagsKey] = records.map { r -> r.didWin } }
-            }
-        }
-    }
-
-    private fun updateTimeTrendChart(records: List<GameRecord>, trend: LinearTrend?) {
-        showChart(binding.lineChartTime, binding.tvNoDataTime, records.isNotEmpty())
-        if (records.isEmpty()) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            timeProducer.runTransaction {
-                lineSeries {
-                    series(y = records.map { it.numSeconds })
+            producer.runTransaction {
+                lineModel {
+                    series(y = records.map(y))
                     if (trend != null) series(
                         x = listOf(trend.x0, trend.x1),
                         y = listOf(trend.y0, trend.y1)

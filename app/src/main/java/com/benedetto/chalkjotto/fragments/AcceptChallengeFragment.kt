@@ -71,11 +71,7 @@ class AcceptChallengeFragment : Fragment() {
             binding.constraintLayoutSolvedIn.visibility = View.GONE
         }
 
-        val sharingDeductions = gameState.yellowLetters.isNotEmpty()
-                || gameState.redLetters.isNotEmpty()
-                || gameState.greenLetters.isNotEmpty()
-                || gameState.blueLetters.isNotEmpty()
-                || gameState.pinkLetters.isNotEmpty()
+        val sharingDeductions = gameState.hasDeductions()
 
         val sharingGuesses = gameState.guessedWords.isNotEmpty()
 
@@ -91,8 +87,6 @@ class AcceptChallengeFragment : Fragment() {
 
         if (gameState.allowNewGuesses) {
             binding.tvExplanationGuessesNotAllowed.visibility = View.GONE
-        } else {
-            binding.tvExplanationGuessesNotAllowed.setText(R.string.accept_challenge_explanation_guesses_not_allowed)
         }
 
         if (DataManager.isGameInProgress) {

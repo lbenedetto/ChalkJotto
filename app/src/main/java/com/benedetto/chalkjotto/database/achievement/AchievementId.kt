@@ -220,6 +220,10 @@ enum class AchievementId(
 
     val isTiered: Boolean get() = thresholds.isNotEmpty()
 
+    fun levels(difficulty: Int, length: Int): List<Achievement> =
+        if (isTiered) TIERS.map { Achievement(this, difficulty, length, it) }
+        else listOf(Achievement(this, difficulty, length))
+
     fun threshold(difficulty: Int, wordLength: Int, tier: Int): Long =
         thresholds.getOrNull(difficulty)?.getOrNull(wordLength - 4)?.getOrNull(tier)?.toLong() ?: 0L
 
