@@ -1,1 +1,1 @@
-../../app/src/main/res/raw/middle_six.txt
+../../tools/challenge-gen/words/middle_six.txt

@@ -1,1 +1,1 @@
-../../app/src/main/res/raw/bottom_six.txt
+../../tools/challenge-gen/words/bottom_six.txt

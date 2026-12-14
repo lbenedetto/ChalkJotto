@@ -93,55 +93,69 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
         view.setOvertime(model.gameState)
     }
 
+    private var checkingGuess = false
+
     fun submitButtonPressed() {
-        if (model.isGameOver) return
+        if (model.isGameOver || checkingGuess) return
         if (model.enteredWord.length == model.gameState.wordLength) {
             val guess = model.enteredWord.toString()
-            val isValid = model.validWords.contains(guess.uppercase())
-            if (isValid) {
-                val anagramFoundEarlier = model.gameState.isInOvertime()
-                val allowNewGuesses = model.gameState.allowNewGuesses
-                // A board that blocks new guesses can only prove the letters, not which anagram is meant
-                val solves = guess == model.targetWord || (!allowNewGuesses && model.isAnagram(guess))
-                // Without new guesses, the counter tracks wrong attempts instead
-                if (!anagramFoundEarlier && (allowNewGuesses || !solves)) model.numGuesses++
-                when {
-                    solves -> {
-                        view.refillUserInputFieldWithTiles()
-                        model.isGameOver = true
-                        pause()
-                        exitToTitle(didWin = true)
-                    }
-                    allowNewGuesses -> {
-                        model.gameState.guessedWords.add(guess)
-                        if (!anagramFoundEarlier && model.gameState.isInOvertime()) {
-                            val dao = AppDatabase.getInstance(view).achievementDao()
-                            view.lifecycleScope.launch(Dispatchers.IO) {
-                                AchievementPopup.enqueue(AchievementManager.checkLettersFound(model.gameState, dao))
-                            }
-                        }
-
-                        val guessHolder = displayGuessedWord(guess, true)
-
-                        view.moveWordToView(guessHolder.layoutGuessedWord)
-                        view.refillUserInputFieldWithTiles()
-                        view.setNumberOfGuesses(model.numGuesses)
-                        view.setOvertime(model.gameState)
-                        model.clearEnteredWord()
-                    }
-                    else -> {
-                        if (DataManager.isPlayingPuzzle) {
-                            Toast.makeText(view, R.string.lesson_no_new_guesses, Toast.LENGTH_SHORT).show()
-                        }
-                        view.setNumberOfGuesses(model.numGuesses)
-                        view.binding.layoutInputGuessWord.clearAnimation()
-                        view.binding.layoutInputGuessWord.startAnimation(AnimationUtils.loadAnimation(view, R.anim.shake))
-                    }
+            checkingGuess = true
+            view.lifecycleScope.launch {
+                val isValid = try {
+                    model.isValidWord(guess)
+                } finally {
+                    checkingGuess = false
                 }
-            } else {
-                view.binding.layoutInputGuessWord.clearAnimation()
-                view.binding.layoutInputGuessWord.startAnimation(AnimationUtils.loadAnimation(view, R.anim.shake))
+                // The player may have edited the word or given up while the lookup ran
+                if (!model.isGameOver && model.enteredWord.toString() == guess) submitGuess(guess, isValid)
             }
+        }
+    }
+
+    private fun submitGuess(guess: String, isValid: Boolean) {
+        if (isValid) {
+            val anagramFoundEarlier = model.gameState.isInOvertime()
+            val allowNewGuesses = model.gameState.allowNewGuesses
+            // A board that blocks new guesses can only prove the letters, not which anagram is meant
+            val solves = guess == model.targetWord || (!allowNewGuesses && model.isAnagram(guess))
+            // Without new guesses, the counter tracks wrong attempts instead
+            if (!anagramFoundEarlier && (allowNewGuesses || !solves)) model.numGuesses++
+            when {
+                solves -> {
+                    view.refillUserInputFieldWithTiles()
+                    model.isGameOver = true
+                    pause()
+                    exitToTitle(didWin = true)
+                }
+                allowNewGuesses -> {
+                    model.gameState.guessedWords.add(guess)
+                    if (!anagramFoundEarlier && model.gameState.isInOvertime()) {
+                        val dao = AppDatabase.getInstance(view).achievementDao()
+                        view.lifecycleScope.launch(Dispatchers.IO) {
+                            AchievementPopup.enqueue(AchievementManager.checkLettersFound(model.gameState, dao))
+                        }
+                    }
+
+                    val guessHolder = displayGuessedWord(guess, true)
+
+                    view.moveWordToView(guessHolder.layoutGuessedWord)
+                    view.refillUserInputFieldWithTiles()
+                    view.setNumberOfGuesses(model.numGuesses)
+                    view.setOvertime(model.gameState)
+                    model.clearEnteredWord()
+                }
+                else -> {
+                    if (DataManager.isPlayingPuzzle) {
+                        Toast.makeText(view, R.string.lesson_no_new_guesses, Toast.LENGTH_SHORT).show()
+                    }
+                    view.setNumberOfGuesses(model.numGuesses)
+                    view.binding.layoutInputGuessWord.clearAnimation()
+                    view.binding.layoutInputGuessWord.startAnimation(AnimationUtils.loadAnimation(view, R.anim.shake))
+                }
+            }
+        } else {
+            view.binding.layoutInputGuessWord.clearAnimation()
+            view.binding.layoutInputGuessWord.startAnimation(AnimationUtils.loadAnimation(view, R.anim.shake))
         }
     }
 
@@ -286,7 +300,9 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
         }
     }
 
-    private val pauseScreen = view.registerForActivityResult(PauseActivity.Contract()) { resultCode ->
+    private val pauseScreen get() = view.pauseScreen
+
+    fun onPauseScreenResult(resultCode: Int) {
         when (resultCode) {
             PauseActivity.RESUME -> play()
             PauseActivity.RESET -> {

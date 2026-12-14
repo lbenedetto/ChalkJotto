@@ -83,7 +83,7 @@
 	<string name="lesson_maximize_information">Make guesses that give maximal information</string>
 	<string name="lesson_maximize_information_explanation">In this example game, you will see that there are 4 letters that might be in the solution. You can break this down into 2 pairs. Choose one letter from each pair and guess a word with it. This will immediately narrow down which 2 of the 4 letters are correct.</string>
 	<string name="lesson_read_clue">Revisit old clues</string>
-	<string name="lesson_read_clue_explanation">Guesses which revealed no information when you made them can be a valuable source of information after you have made more guesses later. When you learn something new, revisit older guesses to see if you can extract more information from them.</string>
+	<string name="lesson_read_clue_explanation">Guesses which revealed no information when you made them can reveal new information if you revisit them later. When you learn something new, revisit older guesses to see if you can extract more information from them.</string>
 	<string name="lesson_one_letter_swap">Compare guesses that differ by one letter</string>
 	<string name="lesson_one_letter_swap_explanation">When two guesses differ by a single letter, everything they share cancels out, and any difference in their scores belongs to the two letters that differ.\nFor example, if one scored higher, its letter is in and the other is out. If they scored the same, the two letters are either both in or both out.</string>
 	<string name="lesson_count_letters">Count the letters left to find</string>
@@ -91,14 +91,14 @@
 	<string name="lesson_overlap">Spot guesses that overlap</string>
 	<string name="lesson_overlap_explanation">When the score of two guesses adds up to more than the number of letters in the secret word, the letters both guesses have in common are in the secret word. For example, if two guesses score 3 each and the word is only 4 letters long, you know those two guesses must have at least two letters in common.</string>
 	<string name="lesson_chain">Chain three clues together</string>
-	<string name="lesson_chain_explanation">Sometimes, none of your guesses will be enough to concretely prove anything on their own. But just like in Sudoko, you can make an assumption and follow through the logical chain to see if it holds up. If it leads to a score that contradicts a clue, the assumption is wrong, and its opposite is a fact.</string>
+	<string name="lesson_chain_explanation">Sometimes, none of your guesses will be enough to concretely prove anything on their own. But just like in Sudoku, you can make an assumption and follow through the logical chain to see if it holds up. If it leads to a score that contradicts a clue, the assumption is wrong, and its opposite is a fact.</string>
 	<string name="lesson_overwrite_existing_game">You have a game in progress. Starting this lesson will delete that game.</string>
 	<string name="lesson_no_new_guesses">Everything you need is already on the board</string>
 	<string name="challenge">Challenge</string>
 	<string name="challenge_explanation">A board of guesses has already been played. Every letter of the secret word can be proven from these clues alone, so you can\'t make new guesses. Deduce the word, then enter it.</string>
 	<string name="challenge_progress">Solved %1$d of %2$d %3$s challenges with %4$d letters.</string>
 	<string name="challenge_all_solved">You have solved them all! This one is a replay.</string>
-	<string name="challenge_unavailable">No challenges available for this word length</string>
+	<string name="challenge_unavailable">Couldn\'t load challenges. Try restarting the app.</string>
 	<string name="lesson_no_new_guesses_explanation">You can\'t make new guesses in this lesson. Everything you need to solve it is already on the board.</string>
 	<string name="show_lesson">Show Lesson</string>
 	<string name="got_it">Got it</string>

@@ -1,18 +1,15 @@
 package com.benedetto.chalkjotto.game
 
-import android.content.res.Resources
-import com.benedetto.chalkjotto.R
-import com.benedetto.chalkjotto.definitions.Difficulty
+import com.benedetto.chalkjotto.database.word.WordDao
 import com.benedetto.chalkjotto.definitions.Key
 import com.benedetto.chalkjotto.definitions.KeyState
-import java.io.BufferedReader
-import java.io.InputStreamReader
 
-class GameModel(
+class GameModel private constructor(
         var keys: HashMap<Char, Key>,
-        private var resources: Resources,
-        var gameState: GameState) {
-    var validWords = HashSet<String>()
+        var gameState: GameState,
+        private val words: WordDao,
+        /** Words of this length in any target tier, the "lucky win" odds. */
+        val luckyWinOdds: Int) {
     var enteredWord = StringBuilder()
 
     var numSeconds: Long
@@ -39,57 +36,6 @@ class GameModel(
             gameState.targetWord = value
         }
 
-    init {
-        if (targetWord == null) {
-            targetWord = pickTargetWord()
-        }
-        addValidWords(gameState.wordLength)
-    }
-
-    private fun pickTargetWord() : String {
-        val difficulty = Difficulty.entries[gameState.wordDifficulty]
-        val wordFile = resources.openRawResource(
-            when (gameState.wordLength) {
-                4 -> {
-                    when (difficulty) {
-                        Difficulty.INSANE -> R.raw.bottom_four
-                        Difficulty.HARD -> R.raw.middle_four
-                        Difficulty.NORMAL -> R.raw.top_four
-                    }
-                }
-                6 -> {
-                    when (difficulty) {
-                        Difficulty.INSANE -> R.raw.bottom_six
-                        Difficulty.HARD -> R.raw.middle_six
-                        Difficulty.NORMAL -> R.raw.top_six
-                    }
-                }
-                7 -> {
-                    when (difficulty) {
-                        Difficulty.INSANE -> R.raw.bottom_seven
-                        Difficulty.HARD -> R.raw.middle_seven
-                        Difficulty.NORMAL -> R.raw.top_seven
-                    }
-                }
-                else -> {
-                    when (difficulty) {
-                        Difficulty.INSANE -> R.raw.bottom_five
-                        Difficulty.HARD -> R.raw.middle_five
-                        Difficulty.NORMAL -> R.raw.top_five
-                    }
-                }
-            }
-        )
-        val candidateWords = ArrayList<String>()
-        BufferedReader(InputStreamReader(wordFile)).forEachLine { line ->
-            val word = line.split("\t")[0].uppercase()
-            if (word.toCharArray().distinct().size == gameState.wordLength) {
-                candidateWords.add(word)
-            }
-        }
-        return candidateWords.random()
-    }
-
     fun updateState(key: Key, newState: KeyState) {
         when(key.state) {
             KeyState.MAYBE -> gameState.yellowLetters.remove(key.letter)
@@ -112,29 +58,7 @@ class GameModel(
         key.updateState(newState)
     }
 
-    // Size of the curated (tiered) word pool, used for the "lucky win" odds
-    val luckyWinOdds: Int by lazy {
-        val ids = when (gameState.wordLength) {
-            4 -> intArrayOf(R.raw.bottom_four, R.raw.middle_four, R.raw.top_four)
-            6 -> intArrayOf(R.raw.bottom_six, R.raw.middle_six, R.raw.top_six)
-            7 -> intArrayOf(R.raw.bottom_seven, R.raw.middle_seven, R.raw.top_seven)
-            else -> intArrayOf(R.raw.bottom_five, R.raw.middle_five, R.raw.top_five)
-        }
-        val words = HashSet<String>()
-        ids.forEach { id ->
-            BufferedReader(InputStreamReader(resources.openRawResource(id))).forEachLine { line ->
-                words.add(line.split("\t")[0].uppercase())
-            }
-        }
-        words.size
-    }
-
-    private fun addValidWords(wordLength: Int) {
-        BufferedReader(InputStreamReader(resources.openRawResource(R.raw.valid_words))).forEachLine { line ->
-            val word = line.trim().uppercase()
-            if (word.length == wordLength) validWords.add(word)
-        }
-    }
+    suspend fun isValidWord(word: String): Boolean = words.isValid(word.uppercase())
 
     fun clearEnteredWord() {
         enteredWord = StringBuilder()
@@ -153,4 +77,15 @@ class GameModel(
     }
 
     fun isAnagram(guess: String): Boolean = gameState.isAnagramOfTarget(guess)
+
+    companion object {
+        /** Picks a target word if the game has none yet. */
+        suspend fun load(keys: HashMap<Char, Key>, gameState: GameState, words: WordDao): GameModel {
+            if (gameState.targetWord == null) {
+                gameState.targetWord = words.randomTarget(gameState.wordLength, gameState.wordDifficulty)
+                    ?: error("No ${gameState.wordLength}-letter target words for difficulty ${gameState.wordDifficulty}")
+            }
+            return GameModel(keys, gameState, words, words.targetCount(gameState.wordLength))
+        }
+    }
 }

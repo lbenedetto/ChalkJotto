@@ -1,1 +1,1 @@
-../../app/src/main/res/raw/valid_words.txt
+../../tools/challenge-gen/words/valid_words.txt

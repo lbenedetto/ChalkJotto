@@ -1,19 +1,20 @@
+mod content;
 mod engine;
-mod format;
 mod search;
 mod words;
 
+use content::Board;
 use engine::{count_consistent, letters, mask, solve, Clue};
-use format::{ChallengeFile, TIERS};
 use rayon::prelude::*;
 use search::{rate, search, slot_seed, tier_of, Params, Rng};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
-use words::{challenge_path, WordList, LENGTHS};
+use words::{content_path, WordList, LENGTHS, TIERS};
 
 const TIER_NAMES: [&str; TIERS] = ["Normal", "Hard", "Insane"];
 const USAGE: &str = "usage:
-  challenge-gen generate [--len N]... [--seed S] [--limit TARGETS]   write res/raw/challenges_*.bin
+  challenge-gen generate [--len N]... [--seed S] [--limit TARGETS]   regenerate boards and rewrite assets/content.db
+  challenge-gen pack                                                 rewrite assets/content.db (after editing words/)
   challenge-gen verify [--len N]...                                  re-check every stored board
   challenge-gen stats [--len N]...                                   rating / guess-count / fill summary
   challenge-gen show WORD                                            print the stored boards for WORD
@@ -52,6 +53,7 @@ fn main() {
             lens.iter().for_each(|&n| generate(n, seed, limit));
             true
         }
+        Some("pack") => pack(Vec::new(), &[]),
         Some("verify") => lens.iter().all(|&n| verify(n)),
         Some("stats") => {
             lens.iter().for_each(|&n| stats(n));
@@ -87,47 +89,76 @@ fn generate(n: usize, seed: u64, limit: usize) {
             board
         })
         .collect();
-    let boards = slots
-        .chunks(TIERS)
-        .map(|c| std::array::from_fn(|t| c[t].as_ref().map(|g| g.iter().map(|&i| i as u16).collect()).unwrap_or_default()))
+    let boards: Vec<Board> = slots
+        .iter()
+        .enumerate()
+        .filter_map(|(s, g)| {
+            let g = g.as_ref()?;
+            Some(Board {
+                target: wl.words[targets[s / TIERS]].clone(),
+                difficulty: s % TIERS,
+                guesses: g.iter().map(|&i| wl.words[i].clone()).collect(),
+            })
+        })
         .collect();
-    let file = ChallengeFile { n, crc: wl.crc, boards };
-    let bytes = file.encode();
-    std::fs::write(challenge_path(n), &bytes).expect("write challenge file");
     let missing = slots.iter().filter(|s| s.is_none()).count();
-    println!(
-        "  wrote {} ({} bytes) in {:.0}s, {missing} slots empty",
-        challenge_path(n).display(),
-        bytes.len(),
-        started.elapsed().as_secs_f64()
-    );
+    println!("  generated in {:.0}s, {missing} slots empty", started.elapsed().as_secs_f64());
+    pack(boards, &[n]);
 }
 
-fn load(n: usize) -> Option<(WordList, ChallengeFile)> {
+/// Rewrites content.db with `boards`, keeping the stored boards for lengths not in `replace`.
+fn pack(boards: Vec<Board>, replace: &[usize]) -> bool {
+    let path = content_path();
+    let mut all: Vec<Board> = content::read_boards(&path)
+        .expect("read content.db")
+        .into_iter()
+        .filter(|b| !replace.contains(&b.target.len()))
+        .collect();
+    all.extend(boards);
+    match content::write(&path, &all) {
+        Ok(version) => {
+            let bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+            println!("wrote {} ({bytes} bytes, {} boards, version {version})", path.display(), all.len());
+            true
+        }
+        Err(e) => {
+            eprintln!("content.db not written: {e}");
+            false
+        }
+    }
+}
+
+/// Stored boards for one length, by target position in `wl.isograms`: boards[t][tier] = guess indices into
+/// `wl.words` (empty if none). A guess missing from the word list becomes `usize::MAX`, which `verify` rejects.
+struct Stored {
+    boards: Vec<[Vec<usize>; TIERS]>,
+    problems: Vec<String>,
+}
+
+fn load(n: usize) -> Option<(WordList, Stored)> {
     let wl = WordList::load(n).expect("read word list");
-    let bytes = match std::fs::read(challenge_path(n)) {
+    let stored = match content::read_boards(&content_path()) {
         Ok(b) => b,
         Err(e) => {
             eprintln!("{n} letters: {e}");
             return None;
         }
     };
-    let file = ChallengeFile::decode(&bytes).expect("decode challenge file");
-    Some((wl, file))
+    let mut boards: Vec<[Vec<usize>; TIERS]> = vec![Default::default(); wl.isograms.len()];
+    let mut problems = Vec::new();
+    for b in stored.into_iter().filter(|b| b.target.len() == n) {
+        let Some(ti) = wl.index_of(&b.target).and_then(|t| wl.isograms.iter().position(|&i| i == t)) else {
+            problems.push(format!("{}: not a target in top_*.txt", b.target));
+            continue;
+        };
+        boards[ti][b.difficulty] = b.guesses.iter().map(|g| wl.index_of(g).unwrap_or(usize::MAX)).collect();
+    }
+    Some((wl, Stored { boards, problems }))
 }
 
 fn verify(n: usize) -> bool {
     let Some((wl, file)) = load(n) else { return false };
-    let mut problems = Vec::new();
-    if file.n != n {
-        problems.push(format!("header says length {}", file.n));
-    }
-    if file.crc != wl.crc {
-        problems.push("top_*.txt changed since generation: regenerate".to_string());
-    }
-    if file.boards.len() != wl.isograms.len() {
-        problems.push(format!("{} targets stored, {} in word list", file.boards.len(), wl.isograms.len()));
-    }
+    let mut problems = file.problems.clone();
     let checked = AtomicUsize::new(0);
     let bad: Vec<String> = file
         .boards
@@ -140,7 +171,7 @@ fn verify(n: usize) -> bool {
                     continue;
                 }
                 checked.fetch_add(1, Ordering::Relaxed);
-                let gs: Vec<usize> = g.iter().map(|&i| i as usize).collect();
+                let gs: Vec<usize> = g.clone();
                 let name = format!("{} {}", wl.words[t], TIER_NAMES[tier]);
                 if gs.iter().any(|&i| i >= wl.words.len() || !wl.isograms.contains(&i) || wl.masks[i] == wl.masks[t]) {
                     out.push(format!("{name}: invalid guess"));
@@ -163,10 +194,10 @@ fn verify(n: usize) -> bool {
         let ti = rng.below(file.boards.len());
         let t = wl.isograms[ti];
         for g in &file.boards[ti] {
-            if g.is_empty() {
+            if g.is_empty() || g.iter().any(|&i| i >= wl.words.len()) {
                 continue;
             }
-            let clues: Vec<Clue> = g.iter().map(|&i| Clue::new(wl.masks[i as usize], wl.masks[t])).collect();
+            let clues: Vec<Clue> = g.iter().map(|&i| Clue::new(wl.masks[i], wl.masks[t])).collect();
             let fits: Vec<u32> = all_sets.iter().copied().filter(|&m| clues.iter().all(|c| (c.mask & m).count_ones() == c.score)).collect();
             if fits != [wl.masks[t]] {
                 problems.push(format!("{}: brute force found {} letter sets", wl.words[t], fits.len()));
@@ -206,7 +237,7 @@ fn n_sets(n: usize) -> Vec<u32> {
 
 fn stats(n: usize) {
     let Some((wl, file)) = load(n) else { return };
-    println!("{n} letters: {} targets, file {} bytes", file.boards.len(), file.encode().len());
+    println!("{n} letters: {} targets", file.boards.len());
     for tier in 0..TIERS {
         let mut ks = std::collections::BTreeMap::new();
         let mut ratings = std::collections::BTreeMap::new();
@@ -218,8 +249,7 @@ fn stats(n: usize) {
                 continue;
             }
             *ks.entry(g.len()).or_insert(0) += 1;
-            let gs: Vec<usize> = g.iter().map(|&i| i as usize).collect();
-            if let Some(r) = rate(&wl, wl.isograms[ti], &gs) {
+            if let Some(r) = rate(&wl, wl.isograms[ti], g) {
                 *ratings.entry(r).or_insert(0) += 1;
             }
         }
@@ -235,7 +265,7 @@ fn show(word: &str) -> bool {
         return false;
     };
     for (tier, g) in file.boards[ti].iter().enumerate() {
-        let gs: Vec<String> = g.iter().map(|&i| wl.words[i as usize].clone()).collect();
+        let gs: Vec<String> = g.iter().map(|&i| wl.words.get(i).cloned().unwrap_or_else(|| "?".into())).collect();
         println!("== {} ==", TIER_NAMES[tier]);
         if gs.is_empty() {
             println!("  (none)");

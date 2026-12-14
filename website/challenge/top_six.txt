@@ -1,1 +1,1 @@
-../../app/src/main/res/raw/top_six.txt
+../../tools/challenge-gen/words/top_six.txt

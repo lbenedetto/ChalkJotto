@@ -1,1 +1,1 @@
-../../app/src/main/res/raw/top_five.txt
+../../tools/challenge-gen/words/top_five.txt

@@ -11,7 +11,7 @@ object DataManager {
     private const val PREFERRED_WORD_LENGTH = "wordLength"
     private const val PREFERRED_DIFFICULTY = "difficulty"
     private const val ACTIVE_LESSON = "activeLesson"
-    private const val ACTIVE_CHALLENGE = "activeChallenge"
+    private const val ACTIVE_CHALLENGE = "activeChallengeId"
     private const val ACTIVE_FRIEND_CHALLENGE = "activeFriendChallenge"
     private const val HAS_SEEN_TUTORIAL = "hasSeenTutorial"
     private const val HAS_SEEN_RATING_PROMPT = "hasSeenRatingPrompt"
@@ -91,9 +91,9 @@ object DataManager {
         get() = prefs.getString(ACTIVE_LESSON, null)
         set(value) = put(ACTIVE_LESSON, value)
 
-    /** [Challenge.key] of the challenge being played, if any. */
-    var activeChallenge: String?
-        get() = prefs.getString(ACTIVE_CHALLENGE, null)
+    /** [Challenge.id] of the challenge being played, if any. */
+    var activeChallenge: Long?
+        get() = if (prefs.contains(ACTIVE_CHALLENGE)) prefs.getLong(ACTIVE_CHALLENGE, 0) else null
         set(value) = put(ACTIVE_CHALLENGE, value)
 
     /** A board shared by a friend; the link can be opened again. */

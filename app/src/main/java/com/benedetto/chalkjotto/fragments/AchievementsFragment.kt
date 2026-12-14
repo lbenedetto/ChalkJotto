@@ -322,8 +322,8 @@ private fun AchievementDetailsDialog(
                     ?.let { MonoText(resources.getString(R.string.achievement_best_time, it), it) }
                 AchievementId.EFFICIENT -> dao.getFewestGuesses(selected.difficulty, selected.length, GameMode.CLASSIC)
                     ?.let { MonoText(resources.getString(R.string.achievement_best_guesses, it)) }
-                AchievementId.CHALLENGE -> AppDatabase.getInstance(context).solvedChallengeDao()
-                    .solvedTargets(selected.length, selected.difficulty).size
+                AchievementId.CHALLENGE -> AppDatabase.getInstance(context).challengeDao()
+                    .progress(selected.length, selected.difficulty).solved
                     .let { MonoText(resources.getString(R.string.achievement_challenges_solved, it)) }
                 else -> null
             }

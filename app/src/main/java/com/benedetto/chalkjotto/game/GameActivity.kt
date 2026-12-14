@@ -12,12 +12,16 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
+import com.benedetto.chalkjotto.database.AppDatabase
 import com.benedetto.chalkjotto.JottoActivity
+import com.benedetto.chalkjotto.PauseActivity
 import com.benedetto.chalkjotto.R
 import com.benedetto.chalkjotto.TitleTag
 import com.benedetto.chalkjotto.databinding.ActivityGameBinding
 import com.benedetto.chalkjotto.definitions.*
 import com.benedetto.chalkjotto.definitions.AchievementPopup
+import kotlinx.coroutines.launch
 import java.util.*
 
 
@@ -26,6 +30,11 @@ class GameActivity : JottoActivity() {
     private lateinit var gameModel: GameModel
     lateinit var binding: ActivityGameBinding
 
+    /** Registered here because the presenter is created after the activity has started. */
+    val pauseScreen = registerForActivityResult(PauseActivity.Contract()) { resultCode ->
+        if (isLoaded) gamePresenter.onPauseScreenResult(resultCode)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityGameBinding.inflate(layoutInflater)
@@ -33,13 +42,28 @@ class GameActivity : JottoActivity() {
         val wordDifficulty = DataManager.difficulty
         val wordLength = DataManager.wordLength
 
-        var gameState = DataManager.gameState
-        if (gameState == null || gameState.isGameOver) {
-            gameState = GameState.newGame(wordDifficulty, wordLength)
+        val gameState = DataManager.gameState?.takeUnless { it.isGameOver }
+            ?: GameState.newGame(wordDifficulty, wordLength)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            binding.layoutTableLabels.updatePadding(top = insets.top)
+            view.updatePadding(bottom = insets.bottom)
+            WindowInsetsCompat.CONSUMED
         }
-        gameModel = GameModel(getKeyHashMap(), resources, gameState)
-        gamePresenter = GamePresenter(gameModel, this)
+        // Word lookups go through Room, so the game is set up off the main thread
+        lifecycleScope.launch {
+            gameModel = GameModel.load(getKeyHashMap(), gameState, AppDatabase.getInstance(this@GameActivity).wordDao())
+            gamePresenter = GamePresenter(gameModel, this@GameActivity)
+            bindControls()
+            gamePresenter.play()
+        }
 
+        onBackPressedDispatcher.addCallback(this) {}
+    }
+
+    private val isLoaded get() = ::gamePresenter.isInitialized
+
+    private fun bindControls() {
         binding.buttonPause.setOnClickListener { gamePresenter.pauseClicked() }
         binding.keySubmit.setOnClickListener { gamePresenter.submitButtonPressed() }
         binding.keyBackspace.setOnClickListener { gamePresenter.backspaceClicked() }
@@ -51,15 +75,6 @@ class GameActivity : JottoActivity() {
         binding.keyBackspace.setOnTouchListener(ScaleOnTouch)
         binding.keySubmit.setOnTouchListener(ScaleOnTouch + PenClickOnTouch)
         binding.buttonPause.setOnTouchListener(ScaleOnTouch + PenClickOnTouch)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.layoutTableLabels.updatePadding(top = insets.top)
-            view.updatePadding(bottom = insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        gamePresenter.play()
-
-        onBackPressedDispatcher.addCallback(this) {}
     }
 
     fun refillUserInputFieldWithTiles() {
@@ -124,17 +139,18 @@ class GameActivity : JottoActivity() {
     override fun onPause() {
         super.onPause()
         AchievementPopup.setTarget(null)
+        if (!isLoaded) return
         gamePresenter.onPause()
         DataManager.gameState = gameModel.gameState
     }
 
     override fun onStart() {
         super.onStart()
-        gamePresenter.onResume()
+        if (isLoaded) gamePresenter.onResume()
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && !gameModel.isGameOver) {
+        if (event.action == KeyEvent.ACTION_DOWN && isLoaded && !gameModel.isGameOver) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_ENTER -> {
                     gamePresenter.submitButtonPressed()

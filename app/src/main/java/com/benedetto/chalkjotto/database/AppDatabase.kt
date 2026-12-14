@@ -11,10 +11,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.benedetto.chalkjotto.database.achievement.Achievement
 import com.benedetto.chalkjotto.database.achievement.AchievementDao
 import com.benedetto.chalkjotto.database.achievement.AchievementId
-import com.benedetto.chalkjotto.database.challenge.SolvedChallenge
-import com.benedetto.chalkjotto.database.challenge.SolvedChallengeDao
+import com.benedetto.chalkjotto.database.challenge.ChallengeBoard
+import com.benedetto.chalkjotto.database.challenge.ChallengeDao
+import com.benedetto.chalkjotto.database.challenge.ChallengeGuess
+import com.benedetto.chalkjotto.database.content.ContentImport
+import com.benedetto.chalkjotto.database.content.ContentVersion
 import com.benedetto.chalkjotto.database.gamerecord.GameRecord
 import com.benedetto.chalkjotto.database.gamerecord.GameRecordDao
+import com.benedetto.chalkjotto.database.word.Word
+import com.benedetto.chalkjotto.database.word.WordDao
 
 class Converters {
     @TypeConverter
@@ -24,12 +29,20 @@ class Converters {
     fun toAchievementId(value: String): AchievementId = AchievementId.valueOf(value)
 }
 
-@Database(entities = [GameRecord::class, Achievement::class, SolvedChallenge::class], version = 3, exportSchema = false)
+@Database(
+    entities = [
+        GameRecord::class, Achievement::class,
+        Word::class, ChallengeBoard::class, ChallengeGuess::class, ContentVersion::class
+    ],
+    version = 3,
+    exportSchema = false
+)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun gameRecordDao(): GameRecordDao
     abstract fun achievementDao(): AchievementDao
-    abstract fun solvedChallengeDao(): SolvedChallengeDao
+    abstract fun challengeDao(): ChallengeDao
+    abstract fun wordDao(): WordDao
 
     companion object {
         @Volatile
@@ -54,9 +67,15 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE `game_records` ADD COLUMN `foundAnagram` INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("UPDATE `game_records` SET `foundAnagram` = `didWin`")
                 db.execSQL("ALTER TABLE `game_records` ADD COLUMN `mode` INTEGER NOT NULL DEFAULT 0")
-                db.execSQL(
-                    "CREATE TABLE IF NOT EXISTS `solved_challenges` (`wordLength` INTEGER NOT NULL, `difficulty` INTEGER NOT NULL, `target` TEXT NOT NULL, `solvedAt` INTEGER NOT NULL, PRIMARY KEY(`wordLength`, `difficulty`, `target`))"
-                )
+                // Content tables, filled by ContentImport when the database opens
+                db.execSQL("CREATE TABLE IF NOT EXISTS `words` (`id` INTEGER NOT NULL, `word` TEXT NOT NULL, `length` INTEGER NOT NULL, `tier` INTEGER, `isogram` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_words_word` ON `words` (`word`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_words_length_tier_isogram` ON `words` (`length`, `tier`, `isogram`)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `challenges` (`id` INTEGER NOT NULL, `targetWordId` INTEGER NOT NULL, `difficulty` INTEGER NOT NULL, `solvedAt` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`targetWordId`) REFERENCES `words`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_challenges_targetWordId_difficulty` ON `challenges` (`targetWordId`, `difficulty`)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `challenge_guesses` (`challengeId` INTEGER NOT NULL, `position` INTEGER NOT NULL, `wordId` INTEGER NOT NULL, PRIMARY KEY(`challengeId`, `position`), FOREIGN KEY(`challengeId`) REFERENCES `challenges`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`wordId`) REFERENCES `words`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_challenge_guesses_wordId` ON `challenge_guesses` (`wordId`)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `content_version` (`id` INTEGER NOT NULL, `version` INTEGER NOT NULL, PRIMARY KEY(`id`))")
             }
         }
 
@@ -66,7 +85,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "chalkjotto_db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addCallback(ContentImport(context))
+                    .build().also { INSTANCE = it }
             }
         }
     }

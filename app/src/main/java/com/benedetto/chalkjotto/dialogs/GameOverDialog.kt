@@ -10,10 +10,8 @@ import com.benedetto.chalkjotto.databinding.DialogGameOverBinding
 import com.benedetto.chalkjotto.database.achievement.AchievementManager
 import com.benedetto.chalkjotto.database.analytics.AnalyticsManager
 import com.benedetto.chalkjotto.database.AppDatabase
-import com.benedetto.chalkjotto.database.challenge.SolvedChallenge
 import com.benedetto.chalkjotto.database.gamerecord.GameMode
 import com.benedetto.chalkjotto.database.gamerecord.GameRecord
-import com.benedetto.chalkjotto.definitions.Challenges
 import com.benedetto.chalkjotto.definitions.DataManager
 import com.benedetto.chalkjotto.definitions.ScaleOnTouch
 import com.benedetto.chalkjotto.definitions.Sound.tapSound
@@ -45,12 +43,14 @@ class GameOverDialog(
             tile.text = if (hideAnswer) "?" else character.toString()
             inputGuessWordLayout.addView(tile)
         }
-        val challenge = DataManager.activeChallenge
-            ?.let { Challenges.parseKey(it) }
-            ?.takeIf { it.target == gameState.targetWord }
+        val activeChallenge = DataManager.activeChallenge
 
         scope.launch(Dispatchers.IO) {
-            val dao = AppDatabase.getInstance(activity).gameRecordDao()
+            val db = AppDatabase.getInstance(activity)
+            val dao = db.gameRecordDao()
+            // The id outlives a content refresh that dropped or renumbered the board, so check it is still this one
+            val challenge = activeChallenge?.let { db.challengeDao().get(it) }
+                ?.takeIf { it.target == gameState.targetWord && it.difficulty == gameState.wordDifficulty }
             val foundAnagram = gameState.didWin || gameState.isInOvertime()
             if (foundAnagram && gameState.allowSettingRecords) {
                 val previousFewestGuesses = dao.getFewestGuesses(gameState.wordDifficulty, gameState.wordLength, GameMode.CLASSIC)
@@ -90,7 +90,6 @@ class GameOverDialog(
                     AnalyticsManager.upload(record)
                 }
             }
-            val db = AppDatabase.getInstance(activity)
             val newlyUnlocked = AchievementManager.checkAndUnlock(gameState, db.achievementDao()).toMutableList()
             if (challenge != null) {
                 if (gameState.didWin || gameState.numGuesses > 0) {
@@ -115,16 +114,9 @@ class GameOverDialog(
                     )
                 }
                 if (gameState.didWin) {
-                    val solvedDao = db.solvedChallengeDao()
-                    solvedDao.insert(
-                        SolvedChallenge(
-                            wordLength = challenge.wordLength,
-                            difficulty = challenge.difficulty,
-                            target = challenge.target,
-                            solvedAt = System.currentTimeMillis()
-                        )
-                    )
-                    val solvedCount = solvedDao.solvedTargets(challenge.wordLength, challenge.difficulty).size
+                    val challengeDao = db.challengeDao()
+                    challengeDao.markSolved(challenge.id, System.currentTimeMillis())
+                    val solvedCount = challengeDao.progress(challenge.wordLength, challenge.difficulty).solved
                     newlyUnlocked += AchievementManager.checkChallenges(
                         challenge.wordLength, challenge.difficulty, solvedCount, db.achievementDao()
                     )

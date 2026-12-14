@@ -1,1 +1,1 @@
-../../app/src/main/res/raw/middle_four.txt
+../../tools/challenge-gen/words/middle_four.txt

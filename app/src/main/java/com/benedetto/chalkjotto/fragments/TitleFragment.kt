@@ -262,29 +262,25 @@ class TitleFragment : Fragment() {
         val wordLength = DataManager.wordLength
         val difficulty = DataManager.difficulty
         viewLifecycleOwner.lifecycleScope.launch {
-            val [boards, solved] = withContext(Dispatchers.IO) {
-                val boards = Challenges.forLength(activity.resources, wordLength)?.all(difficulty).orEmpty()
-                val solved = AppDatabase.getInstance(activity).solvedChallengeDao()
-                    .solvedTargets(wordLength, difficulty).toSet()
-                boards to solved
+            val dao = AppDatabase.getInstance(activity).challengeDao()
+            val [challenge, progress] = withContext(Dispatchers.IO) {
+                dao.randomChallenge(wordLength, difficulty) to dao.progress(wordLength, difficulty)
             }
-            if (boards.isEmpty()) {
+            if (challenge == null) {
                 Toast.makeText(activity, R.string.challenge_unavailable, Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            val unsolved = boards.filter { it.target !in solved }
-            val challenge = (unsolved.ifEmpty { boards }).random()
             val difficultyName = getString(Difficulty.entries[difficulty].displayName)
             val text = buildString {
                 append(getString(R.string.challenge_explanation))
                 append("\n\n")
-                append(getString(R.string.challenge_progress, boards.size - unsolved.size, boards.size, difficultyName, wordLength))
-                if (unsolved.isEmpty()) append("\n\n").append(getString(R.string.challenge_all_solved))
+                append(getString(R.string.challenge_progress, progress.solved, progress.total, difficultyName, wordLength))
+                if (progress.solved == progress.total) append("\n\n").append(getString(R.string.challenge_all_solved))
             }
             showPuzzleDialog(text, activity) {
                 DataManager.activeLesson = null
                 DataManager.activeFriendChallenge = false
-                DataManager.activeChallenge = challenge.key
+                DataManager.activeChallenge = challenge.id
                 DataManager.gameState = challenge.newGameState()
                 startGame.launch(null)
             }
