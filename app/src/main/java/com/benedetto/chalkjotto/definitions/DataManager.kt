@@ -15,6 +15,7 @@ object DataManager {
     private const val ACTIVE_FRIEND_CHALLENGE = "activeFriendChallenge"
     private const val HAS_SEEN_TUTORIAL = "hasSeenTutorial"
     private const val HAS_SEEN_RATING_PROMPT = "hasSeenRatingPrompt"
+    private const val HAS_SEEN_CHALLENGE_EXPLANATION = "hasSeenChallengeExplanation"
     private const val VIBRATION_ENABLED = "vibrationEnabled"
     private const val SOUND_ENABLED = "soundEnabled"
     private const val HIGH_CONTRAST_MODE_ENABLED = "highContrastModeEnabled"
@@ -78,6 +79,10 @@ object DataManager {
     var hasSeenRatingPrompt: Boolean
         get() = prefs.getBoolean(HAS_SEEN_RATING_PROMPT, false)
         set(value) = put(HAS_SEEN_RATING_PROMPT, value)
+
+    var hasSeenChallengeExplanation: Boolean
+        get() = prefs.getBoolean(HAS_SEEN_CHALLENGE_EXPLANATION, false)
+        set(value) = put(HAS_SEEN_CHALLENGE_EXPLANATION, value)
 
     var analyticsEnabled: Boolean
         get() = prefs.getBoolean(ANALYTICS_ENABLED, false)

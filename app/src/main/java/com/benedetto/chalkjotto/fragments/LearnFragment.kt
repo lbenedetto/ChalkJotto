@@ -94,7 +94,8 @@ class LessonAdapter(
 
     override fun onBindViewHolder(holder: LessonViewHolder, position: Int) {
         val lesson = lessons[position]
-        holder.binding.tvLessonDescription.text = activity.getString(lesson.description)
+        holder.binding.tvLessonDescription.text =
+            activity.getString(R.string.lesson_numbered, position + 1, activity.getString(lesson.description))
         if (DataManager.hasCompletedLesson(lesson.id)) {
             holder.binding.icLessonCompleted.setImageResource(R.drawable.ic_baseline_check_box_24)
         } else {

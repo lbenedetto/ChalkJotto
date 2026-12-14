@@ -256,33 +256,30 @@ class TitleFragment : Fragment() {
         }
     }
 
-    /** Picks a random unsolved board for the current length and difficulty, explains it, then starts it. */
+    /** Picks a random unsolved board for the current length and difficulty and starts it, explaining challenges the first time. */
     private fun offerChallenge() {
         val activity = requireActivity() as MainActivity
         val wordLength = DataManager.wordLength
         val difficulty = DataManager.difficulty
         viewLifecycleOwner.lifecycleScope.launch {
             val dao = AppDatabase.getInstance(activity).challengeDao()
-            val [challenge, progress] = withContext(Dispatchers.IO) {
-                dao.randomChallenge(wordLength, difficulty) to dao.progress(wordLength, difficulty)
-            }
+            val challenge = withContext(Dispatchers.IO) { dao.randomChallenge(wordLength, difficulty) }
             if (challenge == null) {
                 Toast.makeText(activity, R.string.challenge_unavailable, Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            val difficultyName = getString(Difficulty.entries[difficulty].displayName)
-            val text = buildString {
-                append(getString(R.string.challenge_explanation))
-                append("\n\n")
-                append(getString(R.string.challenge_progress, progress.solved, progress.total, difficultyName, wordLength))
-                if (progress.solved == progress.total) append("\n\n").append(getString(R.string.challenge_all_solved))
-            }
-            showPuzzleDialog(text, activity) {
+            val start = {
+                DataManager.hasSeenChallengeExplanation = true
                 DataManager.activeLesson = null
                 DataManager.activeFriendChallenge = false
                 DataManager.activeChallenge = challenge.id
                 DataManager.gameState = challenge.newGameState()
                 startGame.launch(null)
+            }
+            if (DataManager.hasSeenChallengeExplanation) {
+                start()
+            } else {
+                showPuzzleDialog(getString(R.string.challenge_explanation), activity, start)
             }
         }
     }

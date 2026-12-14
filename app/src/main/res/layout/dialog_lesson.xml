@@ -56,17 +56,6 @@
                     android:fontFamily="@font/architects_daughter"
                     android:text="@string/lesson_strong_start_explanation" />
 
-                <TextView
-                    android:id="@+id/tvOverwriteExistingGame"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:fontFamily="@font/architects_daughter"
-                    android:gravity="start"
-                    android:text="@string/lesson_overwrite_existing_game"
-                    android:visibility="gone" />
-
                 <com.benedetto.chalkjotto.views.ChalkButton
                     android:id="@+id/buttonContinue"
                     android:layout_width="wrap_content"
