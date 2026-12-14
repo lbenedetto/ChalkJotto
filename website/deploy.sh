@@ -36,7 +36,7 @@ if [[ ${#DRY[@]} -gt 0 ]]; then
 fi
 
 # Smoke test
-for p in challenge.html challenge-sw.js challenge/game.js challenge/game.css challenge/files.json challenge/manifest.json; do
+for p in challenge.html challenge-sw.js dm.js challenge/game.js challenge/game.css challenge/files.json challenge/manifest.json; do
     code="$(curl -s -o /dev/null -w '%{http_code}' "$DEPLOY_URL/$p?v=$VERSION")"
     echo "$code $DEPLOY_URL/$p"
     [[ "$code" == 200 ]] || exit 1

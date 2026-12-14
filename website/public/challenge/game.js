@@ -730,6 +730,20 @@
         buttons.appendChild(chalkButton("Continue", null, () => { tapSound(); closeDialog(); renderTitle(); }));
         box.appendChild(buttons);
         openDialog(box, false, () => { tapSound(); renderTitle(); });
+        if (friend && didWin) setTimeout(maybeDm, 2500);
+    }
+
+    // ---------- A friendly DM (dm.js) ----------
+    // A joke for the drawn phone only: once per device, after winning a friend challenge. The
+    // status bar is hidden on a real phone and in the installed app, so neither ever loads dm.js;
+    // it sits outside challenge/, so the service worker and Play Offline leave it alone too.
+    function maybeDm() {
+        if (localStorage.getItem("chalkjotto.dm")) return;
+        if (getComputedStyle(document.querySelector(".status-bar")).display === "none") return;
+        const s = document.createElement("script");
+        s.src = "dm.js?v=" + BUILD;
+        s.setAttribute("data-cfasync", "false");
+        document.body.appendChild(s);
     }
 
     // ---------- Title screen (TitleFragment) ----------
