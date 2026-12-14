@@ -50,11 +50,14 @@ class GameActivity : JottoActivity() {
             view.updatePadding(bottom = insets.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        // Word lookups go through Room, so the game is set up off the main thread
+        // Setup runs off the main thread; keep the board hidden until it's complete
+        val board = listOf(binding.svGuessedWords, binding.layoutInputGuessWord, binding.layoutKeyboard)
+        board.forEach { it.alpha = 0f }
         lifecycleScope.launch {
             gameModel = GameModel.load(getKeyHashMap(), gameState, AppDatabase.getInstance(this@GameActivity).wordDao())
             gamePresenter = GamePresenter(gameModel, this@GameActivity)
             bindControls()
+            board.forEach { it.animate().alpha(1f).setDuration(150).start() }
             gamePresenter.play()
         }
 

@@ -8,6 +8,7 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import java.util.concurrent.atomic.AtomicBoolean
 import com.benedetto.chalkjotto.database.achievement.Achievement
 import com.benedetto.chalkjotto.database.achievement.AchievementDao
 import com.benedetto.chalkjotto.database.achievement.AchievementId
@@ -77,6 +78,18 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_challenge_guesses_wordId` ON `challenge_guesses` (`wordId`)")
                 db.execSQL("CREATE TABLE IF NOT EXISTS `content_version` (`id` INTEGER NOT NULL, `version` INTEGER NOT NULL, PRIMARY KEY(`id`))")
             }
+        }
+
+        private val warmedUp = AtomicBoolean(false)
+
+        /**
+         * Opens the database in the background, once per process. The first open runs [ContentImport], which after
+         * an update rewrites every word and board; doing that early keeps it off the path of the first game.
+         */
+        fun warmUp(context: Context) {
+            if (!warmedUp.compareAndSet(false, true)) return
+            val app = context.applicationContext
+            Thread({ getInstance(app).openHelper.writableDatabase }, "AppDatabase.warmUp").start()
         }
 
         fun getInstance(context: Context): AppDatabase {
