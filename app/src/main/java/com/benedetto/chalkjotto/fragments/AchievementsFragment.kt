@@ -18,9 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -108,13 +109,11 @@ private fun AchievementsScreen(unlocked: Set<Achievement>, fontFamily: FontFamil
         AchievementDetailsDialog(it, unlocked, fontFamily, onDismiss = { selected = null })
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp)
     ) {
-        Text(
+        item { Text(
             text = stringResource(R.string.achievements_title),
             fontSize = 24.sp,
             fontFamily = fontFamily,
@@ -123,12 +122,14 @@ private fun AchievementsScreen(unlocked: Set<Achievement>, fontFamily: FontFamil
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 16.dp)
-        )
+        ) }
 
-        SectionHeader(R.string.special, fontFamily)
-        SpecialGrid(unlocked, fontFamily, onSelect = { selected = it })
+        item {
+            SectionHeader(R.string.special, fontFamily)
+            SpecialGrid(unlocked, fontFamily, onSelect = { selected = it })
+        }
 
-        AchievementId.entries.filter { !it.isUnique }.forEach { achievementId ->
+        items(AchievementId.entries.filter { !it.isUnique }, key = { it.name }) { achievementId ->
             SectionHeader(achievementId.sectionTitle, fontFamily)
             AchievementGrid(achievementId, unlocked, fontFamily, onSelect = { selected = it })
         }
