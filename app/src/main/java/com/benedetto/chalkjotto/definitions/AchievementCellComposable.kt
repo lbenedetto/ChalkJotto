@@ -19,10 +19,19 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.benedetto.chalkjotto.R
 import com.benedetto.chalkjotto.database.achievement.AchievementId
-import com.benedetto.chalkjotto.views.ChalkIconView
+import com.benedetto.chalkjotto.views.ChalkTexture
+import androidx.annotation.DrawableRes
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 
 // difficulty color: 0=Normal(green), 1=Hard(orange), 2=Insane(red)
 private val difficultyTierColor = mapOf(
@@ -113,14 +122,24 @@ fun AchievementCell(
 
 @Composable
 fun ChalkStars(count: Int, starSize: Dp, modifier: Modifier = Modifier) {
+    val star = rememberChalkPainter(R.drawable.star_24px, starSize)
     Row(modifier = modifier, horizontalArrangement = Arrangement.Center) {
         repeat(count) {
-            AndroidView(
-                factory = { context ->
-                    ChalkIconView(context).apply { setImageResource(R.drawable.star_24px) }
-                },
-                modifier = Modifier.size(starSize)
-            )
+            Image(painter = star, contentDescription = null, modifier = Modifier.size(starSize))
         }
     }
+}
+
+/** [id] drawn as chalk at [size], from the cache [ChalkTexture] shares with every ChalkIconView. */
+@Composable
+private fun rememberChalkPainter(@DrawableRes id: Int, size: Dp): Painter {
+    val plain = painterResource(id)
+    if (DataManager.highContrastModeEnabled) return plain
+    val context = LocalContext.current
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val drawable = remember(id) { AppCompatResources.getDrawable(context, id) } ?: return plain
+    val chalk by produceState(remember(drawable, px) { ChalkTexture.peek(drawable, px, px) }, drawable, px) {
+        if (value == null) value = ChalkTexture.await(context.resources, drawable, px, px)
+    }
+    return remember(chalk) { chalk?.let { BitmapPainter(it.asImageBitmap()) } } ?: plain
 }
