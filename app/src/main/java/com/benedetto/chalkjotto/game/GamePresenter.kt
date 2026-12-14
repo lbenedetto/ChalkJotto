@@ -73,7 +73,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
                     val letter = view.binding.layoutInputGuessWord.getChildAt(model.enteredWord.length) as TextView
                     letter.setOnTouchListener(ScaleOnTouch)
                     letter.setOnClickListener {
-                        showColorPickerDialog(view, key, model)
+                        showColorPickerDialog(view, key, model, it)
                     }
                     letter.text = key.letter
                     letter.setBackgroundResource(key.state.getBackgroundResource(view))
@@ -188,7 +188,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
                 val key = model.keys[character]!!
                 tile.setOnTouchListener(ScaleOnTouch)
                 tile.setOnClickListener {
-                    showColorPickerDialog(view, key, model)
+                    showColorPickerDialog(view, key, model, it)
                 }
                 key.addListener(tile)
                 guessHolder.layoutGuessedWord.addView(tile)

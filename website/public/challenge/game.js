@@ -563,7 +563,7 @@
 
     $("viewGame").addEventListener("click", (e) => {
         const t = e.target.closest(".tile[data-l]");
-        if (t) showColorPicker(t.dataset.l);
+        if (t) showColorPicker(t.dataset.l, t);
     });
 
     // GameActivity.dispatchKeyEvent
@@ -597,7 +597,7 @@
     });
 
     // ColorPickerDialog
-    function showColorPicker(letter) {
+    function showColorPicker(letter, anchor) {
         if (!gs || gs.o) return;
         const box = document.createElement("div");
         box.className = "picker";
@@ -613,7 +613,19 @@
             });
             box.appendChild(t);
         });
+        if (anchor) box.classList.add("anchored");
         openDialog(box, true);
+        if (anchor) {
+            // Float just above the tapped tile (below it if there's no room above).
+            const s = scrim.getBoundingClientRect(), a = anchor.getBoundingClientRect();
+            const w = box.offsetWidth, h = box.offsetHeight, gap = 8, pad = 4;
+            const x = Math.max(pad, Math.min(a.left - s.left + a.width / 2 - w / 2, s.width - w - pad));
+            let y = a.top - s.top - h - gap;
+            if (y < pad) y = a.bottom - s.top + gap;
+            y = Math.max(pad, Math.min(y, s.height - h - pad));
+            box.style.left = x + "px";
+            box.style.top = y + "px";
+        }
     }
 
     function chalkButton(text, tint, onClick, href) {
