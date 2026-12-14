@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.core.view.ViewCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
@@ -106,10 +107,12 @@ class GameActivity : JottoActivity() {
         tile.setOnLongClickListener(null)
     }
 
-    fun addGuessItem(view: View) {
+    /** Glides to a new guess; [animate] false jumps, for restoring a saved game's guesses. */
+    fun addGuessItem(view: View, animate: Boolean) {
         binding.layoutGuessedWords.addView(view)
-        binding.svGuessedWords.post {
-            binding.svGuessedWords.fullScroll(View.FOCUS_DOWN)
+        view.doOnLayout {
+            if (animate) binding.svGuessedWords.smoothScrollTo(0, it.bottom)
+            else binding.svGuessedWords.scrollTo(0, it.bottom)
         }
     }
 

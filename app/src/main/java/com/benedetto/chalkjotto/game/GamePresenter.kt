@@ -169,7 +169,7 @@ class GamePresenter(private val model: GameModel, val view: GameActivity) {
             }
         }
 
-        view.addGuessItem(guessHolder.root)
+        view.addGuessItem(guessHolder.root, animate = byPlayer)
 
         return guessHolder
     }
