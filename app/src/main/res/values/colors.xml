@@ -12,4 +12,11 @@
 	<color name="colorLetterMaybe">#FF9800</color>
 	<color name="colorLetterBlue">#69baf0</color>
 	<color name="colorLetterPink">#dc64f1</color>
+	<!-- Chalk key colours -->
+	<color name="chalkKeyWhite">#FFFFFF</color>
+	<color name="chalkKeyRed">#FF3221</color>
+	<color name="chalkKeyGreen">#91FD94</color>
+	<color name="chalkKeyYellow">#FFE966</color>
+	<color name="chalkKeyBlue">#66C0FF</color>
+	<color name="chalkKeyPink">#EC66FE</color>
 </resources>

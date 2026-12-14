@@ -5,7 +5,6 @@ import android.content.res.ColorStateList
 import android.content.res.TypedArray
 import android.util.AttributeSet
 import android.widget.ImageView
-import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import com.benedetto.chalkjotto.R
 
@@ -16,7 +15,7 @@ class ChalkButton @JvmOverloads constructor(
 ) : ConstraintLayout(context, attrs, defStyleAttr) {
 
     private var backgroundImage: ImageView
-    private var label: TextView
+    private var label: ChalkTextView
 
     init {
         inflate(context, R.layout.view_chalk_button, this)
@@ -40,6 +39,8 @@ class ChalkButton @JvmOverloads constructor(
     }
 
     private fun consumeAttributes(attrs: TypedArray) {
+        label.chalk = attrs.getBoolean(R.styleable.ChalkButton_chalkText, false)
+
         val text = attrs.getText(R.styleable.ChalkButton_android_text)
         if (text != null) label.text = text
 

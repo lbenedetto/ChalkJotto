@@ -20,6 +20,7 @@ object DataManager {
         "activeLesson", "activeChallengeId", "activeFriendChallenge", "gameState", "gameState_allowSettingRecords",
     )
     private const val ANALYTICS_ENABLED = "analyticsEnabled"
+    private const val KEY_SIZES = "keySizes"
     private const val ANALYTICS_CONSENT_SHOWN = "analyticsConsentShown"
 
     var initialized = false
@@ -80,6 +81,18 @@ object DataManager {
     fun hasCompletedLesson(lesson: String): Boolean {
         return prefs.getBoolean("LESSON_$lesson", false)
     }
+
+    /** Pixel sizes of the keyboard keys from the last game, for prewarming their backgrounds. */
+    var keySizes: Set<Pair<Int, Int>>
+        get() = prefs.getStringSet(KEY_SIZES, emptySet())!!.mapNotNull { size ->
+            val (w, h) = size.split('x').map { it.toIntOrNull() ?: return@mapNotNull null }.takeIf { it.size == 2 }
+                ?: return@mapNotNull null
+            w to h
+        }.toSet()
+        set(value) {
+            if (value == keySizes) return
+            prefs.edit { putStringSet(KEY_SIZES, value.mapTo(HashSet()) { (w, h) -> "${w}x${h}" }) }
+        }
 
     fun setCompletedLesson(lesson: String) {
         put("LESSON_$lesson", true)

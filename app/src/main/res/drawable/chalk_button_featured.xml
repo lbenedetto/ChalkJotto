@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The title screen's buttons: red fill, white outline, orange drop shadow. -->
+<drawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    class="com.benedetto.chalkjotto.views.ScribbleDrawable"
+    app:fillColor="@color/colorLetterNo"
+    app:fillAlpha="60"
+    app:outlineColor="@color/white"
+    app:outlineAlpha="105"
+    app:outlineWidth="3.5dp"
+    app:shadowColor="@color/colorLetterMaybe"
+    app:shadowAlpha="85"
+    app:shadowOffset="3.5dp" />

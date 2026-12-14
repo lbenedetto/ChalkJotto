@@ -63,7 +63,9 @@ fun getThemeFont(context: Context): Typeface {
     return if (fontResId != 0) getFont(context, fontResId) else Typeface.DEFAULT
 }
 
-fun newBlankTile(context: Context, size: Int = 34, fontSize: Float = 25f): TextView {
+const val TILE_SIZE_DP = 34
+
+fun newBlankTile(context: Context, size: Int = TILE_SIZE_DP, fontSize: Float = 25f): TextView {
     val tile = TextView(context)
     tile.setTextColor(ContextCompat.getColor(context, android.R.color.white))
     tile.typeface = getThemeFont(context)

@@ -5,11 +5,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.core.view.ViewCompat
+import androidx.core.view.children
 import androidx.core.view.doOnLayout
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -42,6 +44,12 @@ class GameActivity : JottoActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityGameBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        binding.layoutKeyboard.doOnLayout { keyboard ->
+            DataManager.keySizes = (keyboard as ViewGroup).children
+                .filterIsInstance<TextView>()
+                .map { it.width to it.height }
+                .toSet()
+        }
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             binding.layoutTableLabels.updatePadding(top = insets.top)

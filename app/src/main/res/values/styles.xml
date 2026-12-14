@@ -8,7 +8,8 @@
 		<item name="android:fontFamily">@font/chawp</item>
 		<item name="chalkTimerFont">monospace</item>
 		<item name="grayChalkboard">@drawable/chalkboard</item>
-		<item name="chalkButton">@drawable/button_white</item>
+		<item name="chalkButton">@drawable/chalk_button</item>
+		<item name="chalkButtonFeatured">@drawable/chalk_button_featured</item>
 		<item name="chalkKeyBlue">@drawable/key_blue</item>
 		<item name="chalkKeyGreen">@drawable/key_green</item>
 		<item name="chalkKeyPink">@drawable/key_pink</item>
@@ -34,6 +35,7 @@
 		<item name="android:fontFamily">@font/architects_daughter</item>
 		<item name="grayChalkboard">@color/colorPrimaryDarkGrey</item>
 		<item name="chalkButton">@color/lightGrey</item>
+		<item name="chalkButtonFeatured">@color/colorLetterNo</item>
 		<item name="chalkKeyBlue">@color/colorLetterBlue</item>
 		<item name="chalkKeyGreen">@color/colorLetterYes</item>
 		<item name="chalkKeyPink">@color/colorLetterPink</item>

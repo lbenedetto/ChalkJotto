@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.SeekBar
 import androidx.activity.result.ActivityResultLauncher
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.benedetto.chalkjotto.AboutTag
@@ -27,6 +28,7 @@ import com.benedetto.chalkjotto.databinding.FragmentTitleBinding
 import com.benedetto.chalkjotto.definitions.*
 import com.benedetto.chalkjotto.definitions.Sound.tapSound
 import com.benedetto.chalkjotto.game.GameActivity
+import com.benedetto.chalkjotto.views.ScribbleDrawable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -137,6 +139,16 @@ class TitleFragment : Fragment() {
         super.onResume()
         updateReadouts()
         updateLearnNudge()
+        prewarmKeys()
+    }
+
+    private fun prewarmKeys() {
+        val context = requireContext()
+        val tile = dpToPx(TILE_SIZE_DP)
+        ScribbleDrawable.prewarm(
+            AppCompatResources.getDrawable(context, KeyState.BLANK.getBackgroundResource(context)),
+            DataManager.keySizes + (tile to tile),
+        )
     }
 
     override fun onPause() {

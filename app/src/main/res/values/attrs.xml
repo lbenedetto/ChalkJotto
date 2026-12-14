@@ -2,6 +2,7 @@
 <resources>
     <attr name="grayChalkboard" format="reference" />
     <attr name="chalkButton" format="reference" />
+    <attr name="chalkButtonFeatured" format="reference" />
     <attr name="chalkKeyBlue" format="reference" />
     <attr name="chalkKeyGreen" format="reference" />
     <attr name="chalkKeyPink" format="reference" />
@@ -16,6 +17,19 @@
         <attr name="android:textColor" />
         <attr name="android:backgroundTint" />
         <attr name="android:src" />
+        <!-- Speckle the label like chalk -->
+        <attr name="chalkText" format="boolean" />
+    </declare-styleable>
+
+    <declare-styleable name="ScribbleDrawable">
+        <attr name="fillColor" format="color" />
+        <attr name="outlineColor" format="color" />
+        <attr name="shadowColor" format="color" />
+        <attr name="fillAlpha" format="integer" />
+        <attr name="outlineAlpha" format="integer" />
+        <attr name="shadowAlpha" format="integer" />
+        <attr name="outlineWidth" format="dimension" />
+        <attr name="shadowOffset" format="dimension" />
     </declare-styleable>
 
     <declare-styleable name="ChalkIconView">

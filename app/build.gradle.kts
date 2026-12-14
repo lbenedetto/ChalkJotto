@@ -36,8 +36,8 @@ android {
         applicationId = "com.benedetto.chalkjotto"
         minSdk = 24
         targetSdk = 37
-        versionCode = 16
-        versionName = "26.3.0"
+        versionCode = 17
+        versionName = "26.12.0"
         signingConfig = signingConfigs.getByName("release")
     }
     buildTypes {

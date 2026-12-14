@@ -31,7 +31,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.platform.LocalResources
+import android.graphics.drawable.Drawable
 import android.util.LruCache
+import android.util.TypedValue
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
@@ -72,7 +79,7 @@ fun AchievementCell(
     ) {
         // Background
         Image(
-            painter = cachedPainter(R.drawable.key_white),
+            painter = rememberScribblePainter(),
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize()
@@ -121,6 +128,24 @@ fun AchievementCell(
                     .padding(bottom = 5.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun rememberScribblePainter(): Painter {
+    val context = LocalContext.current
+    return remember(context) {
+        val background = TypedValue().also { context.theme.resolveAttribute(R.attr.chalkKeyWhite, it, true) }
+        ScribblePainter(AppCompatResources.getDrawable(context, background.resourceId)!!)
+    }
+}
+
+private class ScribblePainter(private val drawable: Drawable) : Painter() {
+    override val intrinsicSize = Size.Unspecified
+
+    override fun DrawScope.onDraw() {
+        drawable.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
+        drawIntoCanvas { drawable.draw(it.nativeCanvas) }
     }
 }
 

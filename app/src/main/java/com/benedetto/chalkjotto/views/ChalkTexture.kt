@@ -26,12 +26,22 @@ object ChalkTexture {
         val octaves: Int = 6,
         val persistence: Float = 0.5f,
         val lacunarity: Float = 2.0f,
+        /** How much the smooth Perlin trend counts against per-pixel grain, 0..1. */
+        val trendWeight: Float = 0.7f,
+        /** Alpha multiplier = clamp(mix * gain + bias, 0, maxFactor), where mix blends trend and grain. */
+        val gain: Float = 3.75f,
+        val bias: Float = -1.125f,
+        val maxFactor: Float = 1.5f,
+        /** Pixels over which alpha fades in from a transparent edge. */
+        val erosion: Int = 4,
     )
 
     /** ConstantState identifies the drawable: Resources hands out the same one for the same resource. */
     private data class Key(val source: Drawable.ConstantState, val w: Int, val h: Int, val params: Params)
 
-    private val cache = object : LruCache<Key, Bitmap>(8 * 1024 * 1024) {
+    private val cache = object : LruCache<Key, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / 16).toInt().coerceIn(8 * 1024 * 1024, 32 * 1024 * 1024)
+    ) {
         override fun sizeOf(key: Key, value: Bitmap) = value.byteCount
     }
     private val waiting = HashMap<Key, MutableList<(Bitmap) -> Unit>>()
@@ -84,13 +94,20 @@ object ChalkTexture {
         val offCanvas = Canvas(bmp)
         d.setBounds(0, 0, w, h)
         d.draw(offCanvas)
+        chalkify(bmp, p)
+        return bmp
+    }
 
+    /** Textures [bmp] in place: grain and Perlin trend in its alpha, eroded towards transparent edges. Thread-safe. */
+    fun chalkify(bmp: Bitmap, p: Params) {
+        val w = bmp.width
+        val h = bmp.height
         val pixels = IntArray(w * h)
         bmp.getPixels(pixels, 0, w, 0, 0, w, h)
 
         // Edge erosion: find pixels near transparent boundaries
         val edgeDist = IntArray(w * h)
-        val erosion = 4
+        val erosion = p.erosion.coerceAtLeast(1)
         val wm1 = w - 1
         val hm1 = h - 1
         // Forward pass
@@ -177,22 +194,21 @@ object ChalkTexture {
                 rngInt = rngInt xor (rngInt shl 5)
                 val grain = (rngInt ushr 1).toFloat() * invMaxInt
 
-                val combined = trend * 0.7f + grain * 0.3f
-                var factor = (combined * 2.5f - 0.75f).coerceIn(0f, 1f)
+                val combined = trend * p.trendWeight + grain * (1f - p.trendWeight)
+                var factor = (combined * p.gain + p.bias).coerceIn(0f, p.maxFactor)
 
                 val dist = edgeDist[idx]
                 if (dist <= erosion) {
                     factor *= dist * invErosion
                 }
 
-                val newAlpha = minOf(255, (alpha * factor * 1.5f).toInt())
+                val newAlpha = minOf(255, (alpha * factor).toInt())
                 pixels[idx] = (pixels[idx] and 0x00FFFFFF) or (newAlpha shl 24)
                 idx++
             }
         }
 
         bmp.setPixels(pixels, 0, w, 0, 0, w, h)
-        return bmp
     }
 
         private fun buildPermutation(seed: Int): IntArray {

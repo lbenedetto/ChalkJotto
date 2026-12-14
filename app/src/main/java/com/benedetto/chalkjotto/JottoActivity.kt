@@ -5,6 +5,8 @@ import androidx.appcompat.app.AppCompatActivity
 import com.benedetto.chalkjotto.database.AppDatabase
 import com.benedetto.chalkjotto.definitions.DataManager
 import com.benedetto.chalkjotto.definitions.Sound
+import com.benedetto.chalkjotto.views.ChalkDiskCache
+import com.benedetto.chalkjotto.views.ScribbleDrawable
 
 abstract class JottoActivity : AppCompatActivity() {
 
@@ -15,6 +17,7 @@ abstract class JottoActivity : AppCompatActivity() {
         DataManager.init(this)
         Sound.init(this)
         AppDatabase.warmUp(this)
+        ChalkDiskCache.init(this, ScribbleDrawable.RENDER_VERSION)
         themeUpdated(recreate = false)
     }
 
