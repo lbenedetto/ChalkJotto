@@ -1,22 +1,19 @@
-// Chalk Jotto web player for challenge links. A port of the app's game screen
-// (GameActivity / GamePresenter / GameModel / GameState) for friend challenges.
+// Port of the app's GameActivity / GamePresenter / GameModel / GameState for friend challenges.
 (function () {
     "use strict";
 
-    // Same key and IV as Utils.kt; they ship in the app, so there is nothing to hide here.
+    // Same key and IV as Utils.kt
     const SECRET_KEY = "aesEncryptionKey";
     const INIT_VECTOR = "encryptionIntVec";
     const PLAY_STORE = "https://play.google.com/store/apps/details?id=com.benedetto.chalkjotto";
     const DIFFICULTIES = ["Normal", "Hard", "Insane"];
-    // GameModel.luckyWinOdds: unique words across the top/middle/bottom lists of each length
+    // GameModel.luckyWinOdds
     const LUCKY_WIN_ODDS = { 4: 4569, 5: 7861, 6: 10566, 7: 12741 };
     const ASSET = "challenge/";
-    // The build version that build.sh stamps on this script's URL (?v=...)
     const ownScript = document.currentScript || document.querySelector('script[src*="game.js"]');
     const BUILD = (ownScript && new URL(ownScript.src, location.href).searchParams.get("v")) || "dev";
-    // challenge/ file -> content hash, stamped by build.sh (empty when unbuilt)
+    // file -> content hash, stamped by build.sh
     const FILE_HASHES = {};
-    // A file's URL changes only when its content does, so caches keep it across deploys
     const assetUrl = (file) => ASSET + file + "?v=" + (FILE_HASHES[file] || BUILD);
     const LENGTH_NAMES = { 4: "four", 5: "five", 6: "six", 7: "seven" };
     const TIERS = ["top", "middle", "bottom"]; // GameModel.pickTargetWord: Normal, Hard, Insane
@@ -24,13 +21,13 @@
     const RECORDS_KEY = "chalkjotto.records";
 
     const KeyState = { BLANK: "BLANK", MAYBE: "MAYBE", MAYBE_BLUE: "MAYBE_BLUE", MAYBE_PINK: "MAYBE_PINK", YES: "YES", NO: "NO" };
-    // GameState field for each colour (serial names y m b p n)
+    // GameState serial names
     const STATE_FIELD = { YES: "y", MAYBE: "m", MAYBE_BLUE: "b", MAYBE_PINK: "p", NO: "n" };
 
     const $ = (id) => document.getElementById(id);
     const screen = $("screen");
 
-    // ---------- Settings (DataManager) ----------
+    // DataManager
     const SETTINGS_KEY = "chalkjotto.settings";
     const settings = Object.assign(
         { sound: true, highContrast: false, vibration: true, assistance: true, difficulty: 0, wordLength: 5, seenTutorial: false, offline: null },
@@ -41,7 +38,7 @@
 
     function safeJson(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 
-    // ---------- Sound (Sound.kt) ----------
+    // Sound.kt
     const sounds = {};
     function sound(name, volume) {
         if (!sounds[name]) {
@@ -61,7 +58,7 @@
     function vibrate() { if (settings.vibration && navigator.vibrate) navigator.vibrate(25); }
     ["tap", "pen_click", "pen_click_up", "pen_click_down"].forEach((n) => sound(n, n === "tap" ? 0.5 : 1));
 
-    // ScaleOnTouch + PenClickOnTouch for any element with .press / .pen
+    // ScaleOnTouch + PenClickOnTouch
     document.addEventListener("pointerdown", (e) => {
         const el = e.target.closest(".press");
         if (!el) return;
@@ -77,7 +74,6 @@
         window.addEventListener("pointercancel", up);
     });
 
-    // ---------- Toast ----------
     let toastTimer = 0;
     function toast(text, long) {
         const t = $("toast");
@@ -87,7 +83,7 @@
         toastTimer = setTimeout(() => t.classList.remove("show"), long ? 3500 : 2000);
     }
 
-    // ---------- Payload (GameState.fromPayload) ----------
+    // GameState.fromPayload
     function b64ToBytes(s) {
         s = s.replace(/-/g, "+").replace(/_/g, "/").replace(/\s/g, "");
         while (s.length % 4) s += "=";
@@ -153,19 +149,18 @@
         return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
     }
 
-    // ---------- Word lists (tools/challenge-gen/words, as in the app's content.db) ----------
+    // Word lists from tools/challenge-gen/words, as in content.db
     const lists = {};
     function fetchList(file) {
         if (!lists[file]) {
             lists[file] = fetch(assetUrl(file))
                 .then((r) => { if (!r.ok) throw new Error(file + " " + r.status); return r.text(); })
                 .then((t) => t.split(/\r?\n/).map((w) => w.trim().toUpperCase()).filter(Boolean));
-            lists[file].catch(() => { delete lists[file]; }); // try again next time
+            lists[file].catch(() => { delete lists[file]; });
         }
         return lists[file];
     }
 
-    // Valid guesses: the three target tiers plus the guess-only words of that length
     const wordSets = {};
     function loadWords(n) {
         if (!wordSets[n]) {
@@ -176,18 +171,16 @@
         return wordSets[n];
     }
 
-    // ---------- Views ----------
     function show(viewId) {
         document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === viewId));
         const dark = viewId === "viewGame";
         document.querySelector(".status-bar").style.background = dark ? "var(--primary-dark)" : "transparent";
     }
 
-    // ---------- App state ----------
     const payload = new URLSearchParams(location.search).get("payload");
     const saveKey = payload ? "chalkjotto.challenge." + payload.slice(-64) : null;
-    let challenge = null;   // decoded payload, untouched
-    let gs = null;          // GameState being played
+    let challenge = null;
+    let gs = null;
     let validWords = null;
     let keyStates = {};     // letter -> KeyState
     let entered = "";
@@ -217,7 +210,6 @@
     }
     function clearSave() { if (gs && currentSaveKey()) localStorage.removeItem(currentSaveKey()); }
 
-    // ---------- Accept screen ----------
     function renderAccept() {
         const st = challenge;
         $("acceptDifficulty").textContent = DIFFICULTIES[st.d] || DIFFICULTIES[0];
@@ -248,7 +240,6 @@
         withTutorial(() => startGame(st, false));
     });
 
-    // ---------- Game ----------
     async function startGame(st, resumed) {
         gs = st;
         try {
@@ -264,7 +255,7 @@
         buildKeyboard();
         refillInput();
         gs.w.forEach((word) => displayGuessedWord(word, false));
-        // GamePresenter init: red wins over green over yellow over blue over pink
+        // Priority: red > green > yellow > blue > pink
         Object.keys(keyStates).forEach((c) => {
             if (gs.n.has(c)) keyStates[c] = KeyState.NO;
             else if (gs.y.has(c)) keyStates[c] = KeyState.YES;
@@ -422,7 +413,7 @@
         } else if (allowNewGuesses) {
             gs.w.push(guess);
             const word = displayGuessedWord(guess, true);
-            // moveWordToView: the input tiles become the guessed word
+            // moveWordToView
             const tiles = Array.from($("inputRow").children);
             tiles.forEach((t) => { word.appendChild(t); popIn(t); });
             refillInput();
@@ -485,7 +476,7 @@
         }
     });
 
-    // ---------- Keyboard (layoutKeyboard in activity_game.xml) ----------
+    // layoutKeyboard in activity_game.xml
     const ROW1 = "QWERTYUIOP", ROW2 = "ASDFGHJKL", ROW3 = "ZXCVBNM";
     const keyEls = {};
 
@@ -570,13 +561,12 @@
     }
     new ResizeObserver(layoutKeyboard).observe($("keyboard"));
 
-    // Tiles (input row and guessed words) open the colour picker for their letter
     $("viewGame").addEventListener("click", (e) => {
         const t = e.target.closest(".tile[data-l]");
         if (t) showColorPicker(t.dataset.l);
     });
 
-    // Physical keyboard (GameActivity.dispatchKeyEvent)
+    // GameActivity.dispatchKeyEvent
     document.addEventListener("keydown", (e) => {
         if (!$("viewGame").classList.contains("active") || $("scrim").classList.contains("open")) return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -585,7 +575,6 @@
         else if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); letterPressed(e.key.toUpperCase()); }
     });
 
-    // ---------- Dialogs ----------
     const scrim = $("scrim");
     let onScrimDismiss = null;
     function openDialog(content, dim, onDismiss) {
@@ -607,7 +596,7 @@
         if (cb) cb();
     });
 
-    // ColorPickerDialog: green, yellow, blue, pink, red, white
+    // ColorPickerDialog
     function showColorPicker(letter) {
         if (!gs || gs.o) return;
         const box = document.createElement("div");
@@ -637,7 +626,7 @@
         return b;
     }
 
-    // ---------- Records (GameRecordDao.getFewestGuesses / getFastestTime, classic games only) ----------
+    // GameRecordDao.getFewestGuesses / getFastestTime
     function loadRecords() { return safeJson(localStorage.getItem(RECORDS_KEY)) || {}; }
     function recordFor(d, l) { return loadRecords()[d + "-" + l] || {}; }
     function saveRecord(st, foundAnagram) {
@@ -714,7 +703,6 @@
             el.textContent = r;
             box.appendChild(el);
         });
-        // Android, first finished game only: the one other time the app is mentioned
         const mentionApp = appHref && !noticeSeen("end");
         if (mentionApp) {
             markNotice("end");
@@ -733,10 +721,6 @@
         if (friend && didWin) setTimeout(maybeDm, 2500);
     }
 
-    // ---------- A friendly DM (dm.js) ----------
-    // A joke for the drawn phone only: once per device, after winning a friend challenge. The
-    // status bar is hidden on a real phone and in the installed app, so neither ever loads dm.js;
-    // it sits outside challenge/, so the service worker and Play Offline leave it alone too.
     function maybeDm() {
         if (localStorage.getItem("chalkjotto.dm")) return;
         if (getComputedStyle(document.querySelector(".status-bar")).display === "none") return;
@@ -746,7 +730,7 @@
         document.body.appendChild(s);
     }
 
-    // ---------- Title screen (TitleFragment) ----------
+    // TitleFragment
     function renderTitle() {
         const logo = $("titleLogo");
         if (!logo.src) logo.src = assetUrl("logo_full.webp");
@@ -776,7 +760,7 @@
         loadWords(settings.wordLength).catch(() => {});
     });
 
-    // GameModel.pickTargetWord: a random isogram from the tier's list
+    // GameModel.pickTargetWord
     function pickTargetWord(d, l) {
         return fetchList(TIERS[d] + "_" + LENGTH_NAMES[l] + ".txt").then((all) => {
             const words = all.filter((w) => w.length === l && new Set(w).size === l);
@@ -801,13 +785,12 @@
         withTutorial(() => startGame(st, false));
     });
 
-    // The app shows the tutorial before the first game
     function withTutorial(then) {
         if (settings.seenTutorial) { then(); return; }
         showTutorial(() => { settings.seenTutorial = true; saveSettings(); then(); });
     }
 
-    // ---------- Share challenge (ShareChallengeFragment) ----------
+    // ShareChallengeFragment
     let shareState = null;
     const shareOpts = { guesses: false, deductions: false, allowNew: true };
 
@@ -816,7 +799,6 @@
         Object.assign(shareOpts, { guesses: false, deductions: false, allowNew: true });
         const tiles = $("shareTiles");
         tiles.innerHTML = "";
-        // In a friend challenge you may not have seen the word, so keep it hidden
         const hide = st.mode === "friend" && !st.dw;
         st.t.split("").forEach((c) => { const t = newBlankTile(); t.textContent = hide ? "?" : c; tiles.appendChild(t); });
         $("shareExplanation").textContent = st.dw
@@ -838,7 +820,6 @@
             ["Share your guesses", "guesses", "Turn this on if you want them to see all the guesses you made"],
             ["Share your deductions", "deductions", "Turn this on if you want them to see all the deductions (letter coloring) you've made"],
         ];
-        // A lost game must allow new guesses
         if (shareState.dw) rows.push(["Allow new guesses", "allowNew", "Turn this off if you want to challenge them to deduce the word using only the exact same guesses as you"]);
         rows.forEach(([label, key, help]) => {
             const row = document.createElement("div");
@@ -849,7 +830,7 @@
             row.lastChild.addEventListener("click", () => {
                 tapSound();
                 shareOpts[key] = !shareOpts[key];
-                // The same rules as the app's switches
+                // Same rules as the app's switches
                 if (key === "guesses" && !shareOpts.guesses && !shareOpts.allowNew) shareOpts.allowNew = true;
                 if (key === "deductions" && !shareOpts.deductions && !shareOpts.guesses && !shareOpts.allowNew) shareOpts.allowNew = true;
                 if (key === "allowNew" && !shareOpts.allowNew && !shareOpts.guesses) shareOpts.guesses = true;
@@ -899,7 +880,7 @@
     });
     $("buttonShareDone").addEventListener("click", () => { tapSound(); renderTitle(); });
 
-    // ---------- Pause screen (PauseActivity) ----------
+    // PauseActivity
     function buildToggles() {
         const wrap = $("toggles");
         wrap.innerHTML = "";
@@ -961,7 +942,6 @@
         openDialog(box, !!onDone, done);
     }
 
-    // ---------- Offline play (challenge-sw.js) ----------
     const offlineSupported = () => "serviceWorker" in navigator && "caches" in window;
     let swReady = null;
 
@@ -970,10 +950,10 @@
         swReady = navigator.serviceWorker.register("challenge-sw.js?v=" + BUILD, { scope: "challenge" })
             .then(() => navigator.serviceWorker.ready)
             .catch((e) => { console.warn("service worker", e); return null; });
-        // An installed app has nowhere to fetch from on a plane, so it plays offline unless told not to
+        // Installed app defaults to offline play
         const installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
         if (settings.offline == null && installed) { settings.offline = true; saveSettings(); }
-        // Again on every visit: it picks up files that a deploy changed or the browser evicted
+        // Re-sync on every visit to pick up changed or evicted files
         if (settings.offline) tellWorker({ type: "offline", on: true }).catch(() => {});
         if (navigator.storage && navigator.storage.persist && settings.offline) navigator.storage.persist().catch(() => {});
     }
@@ -1031,7 +1011,6 @@
         return b;
     }
 
-    // Shown once, over whatever screen the page first opened on
     function showBrowserNotice() {
         const box = document.createElement("div");
         box.className = "popup";
@@ -1053,8 +1032,7 @@
         openDialog(box, true);
     }
 
-    // An intent link that a messaging app swallows does nothing at all, so if the page is still
-    // in front a moment later, explain what to do instead
+    // Messaging apps can swallow intent links; if the page is still visible, explain
     function watchAppOpen() {
         let left = false;
         const mark = () => { left = true; };
@@ -1096,7 +1074,6 @@
         openDialog(box, true);
     }
 
-    // ---------- Boot ----------
     function showError(text) {
         $("acceptContent").innerHTML = '<p class="error"></p>';
         $("acceptContent").firstChild.textContent = text;
@@ -1104,17 +1081,11 @@
         show("viewAccept");
     }
 
-    // On Android it's easy to open a link in the browser when the app was meant (an in-app browser, a
-    // tapped "open with" choice), so the page says once that this is the browser version, and once more
-    // after the first finished game. The intent opens the app on this challenge, or the Play Store.
-    let appHref = null;        // Android only: opens the app here, or the Play Store
-    let appInstalled = false;  // known only in Chrome, with an app release that declares this site
-    // Messenger, Facebook, Instagram and friends show links in their own browser, and many of them
-    // swallow app links. "; wv)" is any Android WebView.
+    let appHref = null;
+    let appInstalled = false;  // only detectable in Chrome
+    // In-app browsers often swallow app links; "; wv)" is any Android WebView
     const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|MESSENGER|Instagram|Line\/|Snapchat|musical_ly|Bytedance|Twitter|; wv\)/i
         .test(navigator.userAgent);
-    // { start, end, link }: each is said once per device, and again for each new challenge link
-    // opened in a plain browser tab (not the installed web app)
     const NOTICE_KEY = "chalkjotto.appNotice";
     function noticeSeen(which) { return !!(safeJson(localStorage.getItem(NOTICE_KEY)) || {})[which]; }
     function markNotice(which) {
@@ -1145,7 +1116,6 @@
             }
         }
         if (!noticeSeen("start")) { markNotice("start"); showBrowserNotice(); }
-        // Chrome only, and only with an app release that declares this site (asset_statements)
         if (navigator.getInstalledRelatedApps) {
             navigator.getInstalledRelatedApps().then((apps) => {
                 if (!apps.some((a) => a.id === "com.benedetto.chalkjotto")) return;

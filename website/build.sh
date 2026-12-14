@@ -1,20 +1,9 @@
 #!/usr/bin/env bash
 # Builds the website's derived assets into public/challenge/ (gitignored), and optionally a deployable copy.
-# public/ is the site: everything in it is deployed, and nothing outside it is.
 #
 #   website/build.sh           public/challenge/ in place; public/ can then be served as is for
 #                              development (see serve.sh). The service worker caches nothing in this mode.
 #   website/build.sh OUT       also write the deployable site to OUT, with offline play working
-#
-# Derived assets:
-# - fonts, images and sounds copied from the app's res/
-# - the target word lists from tools/challenge-gen/words/, and guess_only.txt split by length
-#   (guess_only_four.txt ... guess_only_seven.txt), so a game downloads only its own length
-# - the title logo shrunk from 3522px wide, if cwebp is installed
-# - the PWA icons and the favicon (challenge/favicon.png, and public/favicon.ico for the other pages)
-#
-# OUT also gets challenge/files.json (every file the service worker may cache, with a content
-# hash) and the build version stamped into challenge.html and challenge-sw.js.
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

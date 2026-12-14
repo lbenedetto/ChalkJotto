@@ -1,4 +1,3 @@
-/* Chalk Jotto web player: a copy of the app's game screen, rendered inside a fake phone. */
 @font-face { font-family: "Chawp"; src: url("chawp.otf") format("opentype"); font-display: swap; }
 @font-face { font-family: "Architects Daughter"; src: url("architects_daughter.ttf") format("truetype"); font-display: swap; }
 
@@ -27,7 +26,6 @@ body {
     -webkit-text-size-adjust: 100%;
 }
 
-/* ---------- Page around the phone ---------- */
 .page {
     min-height: 100vh;
     display: flex;
@@ -128,11 +126,10 @@ body {
     .phone { padding: 0; border-radius: 0; box-shadow: none; background: none; width: 100%; }
     .phone::before, .status-bar, .gesture-bar { display: none; }
     .screen { width: 100%; height: 100vh; height: 100dvh; min-height: 0; aspect-ratio: auto; border-radius: 0; }
-    /* The game has its own prompts to get the app */
     .side { display: none; }
 }
 
-/* Installed (PWA): only the game. A wide desktop window keeps it at phone proportions, centred. */
+/* Installed PWA: keep phone proportions in wide windows */
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
     :root { --status-h: env(safe-area-inset-top, 0px); --nav-h: env(safe-area-inset-bottom, 0px); }
     .side, .phone::before, .status-bar, .gesture-bar { display: none; }
@@ -141,7 +138,6 @@ body {
     .screen { height: min(100vh, calc(100vw * 844 / 390)); height: min(100dvh, calc(100vw * 844 / 390)); min-height: 0; border-radius: 0; }
 }
 
-/* ---------- Screens inside the phone ---------- */
 .view {
     position: absolute;
     inset: 0;
@@ -156,7 +152,7 @@ body {
 .board-bg { background: url("chalkboard.jpg") center / cover; }
 .hc .board-bg { background: #252529; }
 
-/* Chalk button: the button_white texture, optionally tinted like Android's imageTint (SRC_IN) */
+/* Chalk button: button_white texture, optionally tinted like Android's imageTint (SRC_IN) */
 .chalk-btn {
     position: relative;
     display: inline-flex;
@@ -192,7 +188,6 @@ body {
 .hc .chalk-btn[data-tint]::before { background: var(--tint); }
 .press:active, .press.pressed { transform: scale(.9); }
 
-/* ---------- Accept challenge ---------- */
 .accept { padding-left: 16px; padding-right: 16px; }
 .accept .content { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
 .accept .block { max-width: 400px; width: 100%; margin: 0 auto; text-align: center; }
@@ -203,7 +198,6 @@ body {
 .accept .buttons .chalk-btn { flex: 1; max-width: 250px; min-width: 0; height: 40px; padding: 0 8px; }
 .accept .error { text-align: center; font-size: 18px; line-height: 1.4; padding: 0 16px; }
 
-/* ---------- Game ---------- */
 .game { padding-top: 0; }
 .topbar {
     position: relative;
@@ -269,7 +263,7 @@ body {
     transition: transform .06s;
 }
 
-/* Letter states. The same letter shares a state everywhere: key, input tile and guessed tiles. */
+/* Letter states */
 [data-s="MAYBE"] { background-image: url("key_yellow.webp"); }
 [data-s="MAYBE_BLUE"] { background-image: url("key_blue.webp"); }
 [data-s="MAYBE_PINK"] { background-image: url("key_pink.webp"); }
@@ -282,7 +276,6 @@ body {
 .hc [data-s="YES"] { background: var(--yes); }
 .hc [data-s="NO"] { background: var(--no); }
 
-/* ---------- Pause ---------- */
 .pause { align-items: center; justify-content: center; padding-left: 8px; padding-right: 8px; z-index: 20; }
 .pause .title { font-size: 24px; margin-bottom: 16px; }
 .pause .toggles { align-self: stretch; padding: 8px 32px; display: flex; flex-direction: column; gap: 8px; }
@@ -295,7 +288,6 @@ body {
 .toggle.on .switch { background: var(--primary); border-color: var(--primary); }
 .toggle.on .switch::after { left: 22px; top: 2px; width: 24px; height: 24px; background: #fff; }
 
-/* ---------- Dialogs ---------- */
 .scrim { position: absolute; inset: 0; z-index: 30; display: none; }
 .scrim.open { display: block; }
 .scrim.dim { background: rgba(0, 0, 0, .6); }
@@ -369,7 +361,6 @@ body {
 .toast.show { opacity: 1; }
 
 
-/* ---------- Title ---------- */
 .title { align-items: center; padding-left: 32px; padding-right: 32px; }
 .title .cap { width: 100%; height: 80px; object-fit: contain; margin-top: 8px; flex: none; }
 .title .cap.flip { transform: rotate(180deg); margin: 0 0 8px; }
@@ -388,7 +379,7 @@ body {
 }
 .hc .divider { -webkit-mask: none; mask: none; height: 2px; }
 
-/* ChalkSeekBar: the divider texture as the track, bright up to the thumb */
+/* ChalkSeekBar: the divider texture as the track */
 .slider-wrap { position: relative; margin: 0 0 12px; --p: 0%; }
 .slider-wrap::before {
     content: "";
@@ -423,7 +414,6 @@ body {
 }
 .chalk-slider::-moz-range-thumb { width: 20px; height: 20px; border: none; border-radius: 50%; background: var(--white); }
 
-/* ---------- Share ---------- */
 .share { padding-left: 16px; padding-right: 16px; }
 .share .content { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
 .share .tiles { display: flex; justify-content: center; }

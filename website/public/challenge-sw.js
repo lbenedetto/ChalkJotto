@@ -1,11 +1,4 @@
-// Service worker for the Chalk Jotto web player (scope: challenge.html and challenge/).
-//
-// Nothing is downloaded up front: every file is cached the first time the page asks
-// for it, so a visit only fetches what that game needs. When the player turns on
-// "Play Offline", every file in challenge/files.json is fetched as well.
-//
-// files.json maps each file to a content hash (build.sh writes it). On an update,
-// only the cached files whose hash changed are dropped.
+// files.json maps each file to a content hash; on update only changed files are dropped.
 "use strict";
 
 const VERSION = "dev"; // stamped by build.sh
@@ -31,7 +24,7 @@ async function isOffline() {
 }
 
 const pathOf = (url) => url.slice(BASE.length).split(/[?#]/)[0];
-// The hash makes a new URL per version, so neither Cloudflare nor the HTTP cache hands back an old copy
+// Hash in the URL bypasses stale Cloudflare/HTTP cache copies
 const networkUrl = (path) => BASE + path + (manifest && manifest[path] ? "?v=" + manifest[path] : "");
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -68,7 +61,6 @@ async function fetchAndCache(path) {
     return r;
 }
 
-// "Play Offline": fetch every file that isn't cached yet
 let downloading = null;
 function downloadAll(onProgress) {
     if (!downloading) {
@@ -129,7 +121,7 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("fetch", (event) => {
     const req = event.request;
-    // Unbuilt (website/ served as is): always the network, so edits show up on reload
+    // Unbuilt: always the network
     if (VERSION === "dev") return;
     if (req.method !== "GET" || !req.url.startsWith(BASE)) return;
     const path = pathOf(req.url);
@@ -140,8 +132,7 @@ self.addEventListener("fetch", (event) => {
     }
 });
 
-// The page: the network first so a deploy shows up at once; the cached copy when offline.
-// Challenge links (?payload=...) all share the one cached copy.
+// Page: network first, cached copy when offline. All challenge links share one copy.
 async function page(req) {
     await loadManifest();
     const cache = await caches.open(CACHE);
@@ -160,11 +151,9 @@ async function page(req) {
     return cached || network;
 }
 
-// Everything else: the cached copy when there is one, else fetch it once and keep it
 async function asset(req, path) {
     await loadManifest();
-    // ?v= is the build (game.js, game.css) or the file's own hash (word lists, sounds, logo).
-    // Neither matching means a page from a newer deploy than this worker: don't hand out our copy.
+    // ?v= mismatch means a page from a newer deploy: don't serve our copy
     const v = new URL(req.url).searchParams.get("v");
     if (v && VERSION !== "dev" && v !== VERSION && v !== manifest[path]) {
         try { return await fetch(req); } catch (e) { /* offline: fall back to what we have */ }

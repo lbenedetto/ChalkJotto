@@ -1,6 +1,4 @@
-// A joke for the drawn phone on the desktop page, loaded by game.js (maybeDm) once per device after
-// winning a friend challenge: a Reddit DM notification that opens a "YouTube app". Never loaded on a
-// real phone or in the installed app, and outside challenge/, so it isn't cached for offline play.
+// Rickroll easter egg for the desktop phone frame, loaded by game.js after a friend-challenge win.
 (function () {
     "use strict";
     const screen = document.getElementById("screen");
@@ -116,7 +114,6 @@
     const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     const avatar = (name, colour) => '<span class="yt-av" style="background:' + colour + '">' + esc(name.replace(/[^a-z]/i, "")[0] || "?") + "</span>";
 
-    // The heads-up notification
     const n = el("div", "heads-up",
         '<div class="hu-app">' + REDDIT + '<span>Reddit</span><span style="opacity:.6">•</span><span>now</span></div>' +
         '<div class="hu-title">u/_AgeOfStarlight_</div>' +
