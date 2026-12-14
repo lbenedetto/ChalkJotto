@@ -34,11 +34,24 @@ import com.benedetto.chalkjotto.dialogs.showPuzzleDialog
 
 private const val MIN_WORD_LENGTH = 4
 
-private fun SeekBar.onProgressChanged(action: (Int) -> Unit) =
+/**
+ * [preview] follows the thumb; [commit], which saves the setting and queries records, runs once the user lets go,
+ * or straight away for changes that aren't a drag (keyboard, accessibility).
+ */
+private fun SeekBar.onProgressChanged(preview: (Int) -> Unit, commit: (Int) -> Unit) =
     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-        override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) = action(progress)
-        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-        override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        private var tracking = false
+        override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+            preview(progress)
+            if (!tracking) commit(progress)
+        }
+        override fun onStartTrackingTouch(seekBar: SeekBar) {
+            tracking = true
+        }
+        override fun onStopTrackingTouch(seekBar: SeekBar) {
+            tracking = false
+            commit(seekBar.progress)
+        }
     })
 
 class TitleFragment : Fragment() {
@@ -98,21 +111,25 @@ class TitleFragment : Fragment() {
             button.setOnTouchListener(ScaleOnTouch)
         }
 
-        binding.seekBarWordDifficulty.onProgressChanged { progress ->
-            DataManager.difficulty = progress
+        val showDifficulty = { progress: Int ->
             binding.textViewWordDifficulty.text = activity.getString(Difficulty.entries[progress].displayName)
-            updateReadouts()
         }
+        val showLength = { progress: Int -> binding.textViewWordLength.text = (progress + MIN_WORD_LENGTH).toString() }
 
-        binding.seekBarWordLength.onProgressChanged { progress ->
-            val len = progress + MIN_WORD_LENGTH
-            DataManager.wordLength = len
-            binding.textViewWordLength.text = len.toString()
-            updateReadouts()
-        }
-
+        // Set the saved values before listening, so opening the screen doesn't write them back; onResume reads records
         binding.seekBarWordDifficulty.progress = DataManager.difficulty
         binding.seekBarWordLength.progress = DataManager.wordLength - MIN_WORD_LENGTH
+        showDifficulty(binding.seekBarWordDifficulty.progress)
+        showLength(binding.seekBarWordLength.progress)
+
+        binding.seekBarWordDifficulty.onProgressChanged(showDifficulty) { progress ->
+            DataManager.difficulty = progress
+            updateReadouts()
+        }
+        binding.seekBarWordLength.onProgressChanged(showLength) { progress ->
+            DataManager.wordLength = progress + MIN_WORD_LENGTH
+            updateReadouts()
+        }
 
         return binding.root
     }

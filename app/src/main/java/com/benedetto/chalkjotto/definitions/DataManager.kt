@@ -23,6 +23,7 @@ object DataManager {
     private const val ASSISTANCE_ENABLED = "assistanceEnabled"
     private const val GAME_STATE = "gameState"
     private const val GAME_STATE_ALLOW_SETTING_RECORDS = "gameState_allowSettingRecords"
+    private const val GAME_IN_PROGRESS = "gameInProgress"
     private const val ANALYTICS_ENABLED = "analyticsEnabled"
     private const val ANALYTICS_CONSENT_SHOWN = "analyticsConsentShown"
 
@@ -106,8 +107,13 @@ object DataManager {
         put("LESSON_$lesson", true)
     }
 
+    /** Kept beside the saved game so launching the app doesn't decode it just to read one flag. */
     val isGameInProgress: Boolean
-        get() = gameState?.isGameOver == false
+        get() = if (prefs.contains(GAME_IN_PROGRESS)) {
+            prefs.getBoolean(GAME_IN_PROGRESS, false)
+        } else {
+            gameState?.isGameOver == false // saved before the flag existed
+        }
 
     var gameState: GameState?
         get() {
@@ -125,9 +131,11 @@ object DataManager {
             if (value == null) {
                 remove(GAME_STATE)
                 remove(GAME_STATE_ALLOW_SETTING_RECORDS)
+                putBoolean(GAME_IN_PROGRESS, false)
             } else {
                 putString(GAME_STATE, Json.encodeToString(value))
                 putBoolean(GAME_STATE_ALLOW_SETTING_RECORDS, value.allowSettingRecords)
+                putBoolean(GAME_IN_PROGRESS, !value.isGameOver)
             }
         }
 
