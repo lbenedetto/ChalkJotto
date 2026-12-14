@@ -11,7 +11,7 @@
 # - the target word lists from tools/challenge-gen/words/, and guess_only.txt split by length
 #   (guess_only_four.txt ... guess_only_seven.txt), so a game downloads only its own length
 # - the title logo shrunk from 3522px wide, if cwebp is installed
-# - the PWA icons
+# - the PWA icons and the favicon (challenge/favicon.png, and public/favicon.ico for the other pages)
 #
 # OUT also gets challenge/files.json (every file the service worker may cache, with a content
 # hash) and the build version stamped into challenge.html and challenge-sw.js.
@@ -36,6 +36,14 @@ for f in button_white.webp cap.png chalkboard.jpg divider.png green_chalkboard.w
 done
 for f in pen_click pen_click_down pen_click_up tap; do put "$RES/raw/$f.mp3" "$C/$f.mp3"; done
 put "$RES/mipmap-xxxhdpi/ic_launcher.png" "$C/icon_192.png"
+put "$RES/mipmap-xhdpi/ic_launcher_round.png" "$C/favicon.png"
+# /favicon.ico, for pages without a <link rel="icon"> (the privacy policy): the 48px round icon,
+# wrapped as is in an ICO header (ICO files may hold a PNG)
+rm -f "$PUB/favicon.ico"
+perl -e 'local $/; open my $f, "<", $ARGV[0] or die; binmode $f; my $p = <$f>; binmode STDOUT;
+    print pack("vvv", 0, 1, 1), pack("CCCCvvVV", 48, 48, 0, 0, 1, 32, length $p, 22), $p' \
+    "$RES/mipmap-mdpi/ic_launcher_round.png" > "$PUB/favicon.ico"
+touch -r "$RES/mipmap-mdpi/ic_launcher_round.png" "$PUB/favicon.ico"
 put "$ROOT/Art Assets/PlayStoreTemp.png" "$C/icon_512.png"
 
 rm -f "$C/logo_full.webp"

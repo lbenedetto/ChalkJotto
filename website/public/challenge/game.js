@@ -1168,7 +1168,6 @@
         registerWorker();
         if (!payload) {
             $("sideTitle").textContent = "Chalk Jotto Browser Demo";
-            document.title = "Chalk Jotto";
             const saved = safeJson(localStorage.getItem(CLASSIC_SAVE_KEY));
             if (saved && !saved.o && saved.t) {
                 saved.mode = "classic";

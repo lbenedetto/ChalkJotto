@@ -17,6 +17,7 @@
 /website/build/
 # Derived by website/build.sh
 /website/public/challenge/*
+/website/public/favicon.ico
 !/website/public/challenge/game.js
 !/website/public/challenge/game.css
 !/website/public/challenge/manifest.json
