@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <set xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Starts as the old screen is mostly gone, so the two don't muddle together -->
     <alpha
-        android:duration="1000"
+        android:startOffset="75"
+        android:duration="250"
+        android:interpolator="@android:anim/decelerate_interpolator"
         android:fromAlpha="0"
         android:toAlpha="1" />
 </set>
