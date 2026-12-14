@@ -11,6 +11,13 @@
     // GameModel.luckyWinOdds: unique words across the top/middle/bottom lists of each length
     const LUCKY_WIN_ODDS = { 4: 4569, 5: 7861, 6: 10566, 7: 12741 };
     const ASSET = "challenge/";
+    // The build version that build.sh stamps on this script's URL (?v=...)
+    const ownScript = document.currentScript || document.querySelector('script[src*="game.js"]');
+    const BUILD = (ownScript && new URL(ownScript.src, location.href).searchParams.get("v")) || "dev";
+    // challenge/ file -> content hash, stamped by build.sh (empty when unbuilt)
+    const FILE_HASHES = {};
+    // A file's URL changes only when its content does, so caches keep it across deploys
+    const assetUrl = (file) => ASSET + file + "?v=" + (FILE_HASHES[file] || BUILD);
     const LENGTH_NAMES = { 4: "four", 5: "five", 6: "six", 7: "seven" };
     const TIERS = ["top", "middle", "bottom"]; // GameModel.pickTargetWord: Normal, Hard, Insane
     const CLASSIC_SAVE_KEY = "chalkjotto.classic";
@@ -26,7 +33,7 @@
     // ---------- Settings (DataManager) ----------
     const SETTINGS_KEY = "chalkjotto.settings";
     const settings = Object.assign(
-        { sound: true, highContrast: false, vibration: true, assistance: true, difficulty: 0, wordLength: 5, seenTutorial: false },
+        { sound: true, highContrast: false, vibration: true, assistance: true, difficulty: 0, wordLength: 5, seenTutorial: false, offline: null },
         safeJson(localStorage.getItem(SETTINGS_KEY)) || {}
     );
     function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
@@ -38,7 +45,7 @@
     const sounds = {};
     function sound(name, volume) {
         if (!sounds[name]) {
-            sounds[name] = new Audio(ASSET + name + ".mp3");
+            sounds[name] = new Audio(assetUrl(name + ".mp3"));
             sounds[name].preload = "auto";
             if (volume) sounds[name].volume = volume;
         }
@@ -146,16 +153,27 @@
         return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
     }
 
-    // ---------- Word list ----------
-    const wordLists = {};
-    function loadWords(n) {
-        if (!wordLists[n]) {
-            // The app's own list (res/raw/valid_words.txt), filtered by length like GameModel.addValidWords
-            wordLists[n] = fetch(ASSET + "valid_words.txt")
-                .then((r) => { if (!r.ok) throw new Error("word list " + r.status); return r.text(); })
-                .then((t) => new Set(t.split(/\r?\n/).map((w) => w.trim().toUpperCase()).filter((w) => w.length === n)));
+    // ---------- Word lists (tools/challenge-gen/words, as in the app's content.db) ----------
+    const lists = {};
+    function fetchList(file) {
+        if (!lists[file]) {
+            lists[file] = fetch(assetUrl(file))
+                .then((r) => { if (!r.ok) throw new Error(file + " " + r.status); return r.text(); })
+                .then((t) => t.split(/\r?\n/).map((w) => w.trim().toUpperCase()).filter(Boolean));
+            lists[file].catch(() => { delete lists[file]; }); // try again next time
         }
-        return wordLists[n];
+        return lists[file];
+    }
+
+    // Valid guesses: the three target tiers plus the guess-only words of that length
+    const wordSets = {};
+    function loadWords(n) {
+        if (!wordSets[n]) {
+            const files = TIERS.map((t) => t + "_" + LENGTH_NAMES[n] + ".txt").concat("guess_only_" + LENGTH_NAMES[n] + ".txt");
+            wordSets[n] = Promise.all(files.map(fetchList)).then((all) => new Set([].concat(...all).filter((w) => w.length === n)));
+            wordSets[n].catch(() => { delete wordSets[n]; });
+        }
+        return wordSets[n];
     }
 
     // ---------- Views ----------
@@ -696,10 +714,19 @@
             el.textContent = r;
             box.appendChild(el);
         });
+        // Android, first finished game only: the one other time the app is mentioned
+        const mentionApp = appHref && !noticeSeen("end");
+        if (mentionApp) {
+            markNotice("end");
+            box.appendChild(para(appInstalled
+                ? "You have the Chalk Jotto app. Open challenge links with it for lessons, challenges and achievements."
+                : "This was the browser version. The free Chalk Jotto app also has lessons, challenges and achievements."));
+        }
         const buttons = document.createElement("div");
         buttons.className = "buttons";
         const finished = gs;
         buttons.appendChild(chalkButton("Challenge a friend", null, () => { tapSound(); closeDialog(); renderShare(finished); }));
+        if (mentionApp) buttons.appendChild(openAppButton(appInstalled ? "Open the app" : "Get the app"));
         buttons.appendChild(chalkButton("Continue", null, () => { tapSound(); closeDialog(); renderTitle(); }));
         box.appendChild(buttons);
         openDialog(box, false, () => { tapSound(); renderTitle(); });
@@ -708,7 +735,7 @@
     // ---------- Title screen (TitleFragment) ----------
     function renderTitle() {
         const logo = $("titleLogo");
-        if (!logo.src) logo.src = ASSET + "logo_full.webp";
+        if (!logo.src) logo.src = assetUrl("logo_full.webp");
         const d = $("sliderDifficulty"), l = $("sliderLength");
         d.value = settings.difficulty;
         l.value = settings.wordLength;
@@ -736,17 +763,11 @@
     });
 
     // GameModel.pickTargetWord: a random isogram from the tier's list
-    const tierLists = {};
     function pickTargetWord(d, l) {
-        const file = TIERS[d] + "_" + LENGTH_NAMES[l] + ".txt";
-        if (!tierLists[file]) {
-            tierLists[file] = fetch(ASSET + file)
-                .then((r) => { if (!r.ok) throw new Error(file + " " + r.status); return r.text(); })
-                .then((t) => t.split(/\r?\n/)
-                    .map((line) => line.split("\t")[0].trim().toUpperCase())
-                    .filter((w) => w.length === l && new Set(w).size === l));
-        }
-        return tierLists[file].then((words) => words[Math.floor(Math.random() * words.length)]);
+        return fetchList(TIERS[d] + "_" + LENGTH_NAMES[l] + ".txt").then((all) => {
+            const words = all.filter((w) => w.length === l && new Set(w).size === l);
+            return words[Math.floor(Math.random() * words.length)];
+        });
     }
 
     $("buttonNewGame").addEventListener("click", async () => {
@@ -873,12 +894,13 @@
             ["High Contrast", "highContrast"],
             ["Keyboard Vibration", "vibration"],
             ["Automatic Basic Deduction", "assistance"],
-        ].forEach(([label, key]) => {
+        ].concat(offlineSupported() ? [["Play Offline", "offline"]] : []).forEach(([label, key]) => {
             const row = document.createElement("div");
             row.className = "toggle" + (settings[key] ? " on" : "");
             row.innerHTML = "<span></span><span class=\"switch\"></span>";
             row.firstChild.textContent = label;
             row.addEventListener("click", () => {
+                if (key === "offline") { tapSound(); setOffline(!settings.offline, row); return; }
                 settings[key] = !settings[key];
                 row.classList.toggle("on", settings[key]);
                 saveSettings();
@@ -925,6 +947,141 @@
         openDialog(box, !!onDone, done);
     }
 
+    // ---------- Offline play (challenge-sw.js) ----------
+    const offlineSupported = () => "serviceWorker" in navigator && "caches" in window;
+    let swReady = null;
+
+    function registerWorker() {
+        if (!offlineSupported()) return;
+        swReady = navigator.serviceWorker.register("challenge-sw.js?v=" + BUILD, { scope: "challenge" })
+            .then(() => navigator.serviceWorker.ready)
+            .catch((e) => { console.warn("service worker", e); return null; });
+        // An installed app has nowhere to fetch from on a plane, so it plays offline unless told not to
+        const installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+        if (settings.offline == null && installed) { settings.offline = true; saveSettings(); }
+        // Again on every visit: it picks up files that a deploy changed or the browser evicted
+        if (settings.offline) tellWorker({ type: "offline", on: true }).catch(() => {});
+        if (navigator.storage && navigator.storage.persist && settings.offline) navigator.storage.persist().catch(() => {});
+    }
+
+    async function tellWorker(msg, onMessage) {
+        const reg = swReady && (await swReady);
+        if (!reg || !reg.active) throw new Error("no service worker");
+        return new Promise((resolve) => {
+            const ch = new MessageChannel();
+            ch.port1.onmessage = (e) => {
+                if (onMessage) onMessage(e.data);
+                if (e.data.type !== "progress") { ch.port1.close(); resolve(e.data); }
+            };
+            reg.active.postMessage(msg, [ch.port2]);
+        });
+    }
+
+    async function setOffline(on, row) {
+        settings.offline = on;
+        saveSettings();
+        row.classList.toggle("on", on);
+        if (on && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        let r;
+        try {
+            r = await tellWorker({ type: "offline", on: on }, (m) => {
+                if (m.type === "progress" && m.done < m.total) toast("Downloading for offline play: " + Math.round((m.done / m.total) * 100) + "%");
+            });
+        } catch (e) {
+            r = { type: "error" };
+        }
+        if (!on) toast("Offline play off. Files download as you need them.");
+        else if (r.type === "done" && !r.failed) toast("Ready to play offline");
+        else toast("Couldn't download everything. It will try again next time you're online.", true);
+    }
+
+    function openAppButton(text) {
+        const b = chalkButton(text, "green", () => tapSound(), appHref);
+        b.removeAttribute("target");
+        b.dataset.openApp = "";
+        return b;
+    }
+
+    function para(text) {
+        const p = document.createElement("p");
+        p.className = "app-pitch";
+        p.textContent = text;
+        return p;
+    }
+
+    function plainLink(text, onClick) {
+        const b = document.createElement("button");
+        b.className = "plain-link";
+        b.textContent = text;
+        b.addEventListener("click", () => { tapSound(); onClick(); });
+        return b;
+    }
+
+    // Shown once, over whatever screen the page first opened on
+    function showBrowserNotice() {
+        const box = document.createElement("div");
+        box.className = "popup";
+        const title = document.createElement("div");
+        title.className = "title";
+        title.id = "browserNoticeTitle";
+        title.textContent = appInstalled ? "Wrong app!" : "You're in a browser";
+        box.appendChild(title);
+        box.appendChild(para(appInstalled
+            ? "Chalk Jotto is installed on this phone, but " + (payload ? "this challenge" : "this link") + " opened in a browser instead."
+            : "This is a slimmed-down web version of Chalk Jotto. The app has lessons, challenges and achievements, and keeps your records."));
+        if (IN_APP_BROWSER) box.appendChild(para("Opened from a messaging app? It may block the button below. If nothing happens: " + MENU_HINT));
+        const buttons = document.createElement("div");
+        buttons.className = "buttons";
+        buttons.appendChild(openAppButton(appInstalled ? "Open in Chalk Jotto" : "Open the app"));
+        if (!appInstalled) buttons.appendChild(chalkButton("Get it on Google Play", null, () => tapSound(), PLAY_STORE));
+        buttons.appendChild(chalkButton("Continue in browser", null, () => { tapSound(); closeDialog(); }));
+        box.appendChild(buttons);
+        openDialog(box, true);
+    }
+
+    // An intent link that a messaging app swallows does nothing at all, so if the page is still
+    // in front a moment later, explain what to do instead
+    function watchAppOpen() {
+        let left = false;
+        const mark = () => { left = true; };
+        document.addEventListener("visibilitychange", mark);
+        window.addEventListener("pagehide", mark);
+        window.addEventListener("blur", mark);
+        setTimeout(() => {
+            document.removeEventListener("visibilitychange", mark);
+            window.removeEventListener("pagehide", mark);
+            window.removeEventListener("blur", mark);
+            if (!left && !document.hidden) showBlockedHelp();
+        }, 1500);
+    }
+
+    function showBlockedHelp() {
+        const box = document.createElement("div");
+        box.className = "popup";
+        const title = document.createElement("div");
+        title.className = "title";
+        title.textContent = "That didn't work";
+        box.appendChild(title);
+        box.appendChild(para(IN_APP_BROWSER
+            ? "Your messaging app blocked the link. " + MENU_HINT
+            : "The app didn't open. Get it from Google Play, or copy this link and open it in Chrome."));
+        const buttons = document.createElement("div");
+        buttons.className = "buttons";
+        buttons.appendChild(chalkButton("Copy link", "green", async () => {
+            tapSound();
+            try {
+                await navigator.clipboard.writeText(location.href);
+                toast("Link copied. Paste it into Chrome.");
+            } catch (e) {
+                window.prompt("Copy this link and open it in Chrome:", location.href);
+            }
+        }));
+        buttons.appendChild(chalkButton("Get it on Google Play", null, () => tapSound(), PLAY_STORE));
+        buttons.appendChild(plainLink("Close", closeDialog));
+        box.appendChild(buttons);
+        openDialog(box, true);
+    }
+
     // ---------- Boot ----------
     function showError(text) {
         $("acceptContent").innerHTML = '<p class="error"></p>';
@@ -933,13 +1090,55 @@
         show("viewAccept");
     }
 
+    // On Android it's easy to open a link in the browser when the app was meant (an in-app browser, a
+    // tapped "open with" choice), so the page says once that this is the browser version, and once more
+    // after the first finished game. The intent opens the app on this challenge, or the Play Store.
+    let appHref = null;        // Android only: opens the app here, or the Play Store
+    let appInstalled = false;  // known only in Chrome, with an app release that declares this site
+    // Messenger, Facebook, Instagram and friends show links in their own browser, and many of them
+    // swallow app links. "; wv)" is any Android WebView.
+    const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|MESSENGER|Instagram|Line\/|Snapchat|musical_ly|Bytedance|Twitter|; wv\)/i
+        .test(navigator.userAgent);
+    // { start, end, link }: each is said once per device, and again for each new challenge link
+    // opened in a plain browser tab (not the installed web app)
+    const NOTICE_KEY = "chalkjotto.appNotice";
+    function noticeSeen(which) { return !!(safeJson(localStorage.getItem(NOTICE_KEY)) || {})[which]; }
+    function markNotice(which) {
+        const n = safeJson(localStorage.getItem(NOTICE_KEY)) || {};
+        n[which] = true;
+        try { localStorage.setItem(NOTICE_KEY, JSON.stringify(n)); } catch (e) { /* ignore */ }
+    }
+    const MENU_HINT = "Tap ⋮ in its top corner and choose Open in Chrome (or Open in browser), then tap Open the app there.";
+
     function setupOpenInApp() {
-        if (!payload || !/Android/i.test(navigator.userAgent)) return;
-        const a = $("openInApp");
-        a.href = "intent://" + location.host + location.pathname + location.search +
+        if (!/Android/i.test(navigator.userAgent)) return;
+        const href = appHref = "intent://" + location.host + location.pathname + location.search +
             "#Intent;scheme=https;package=com.benedetto.chalkjotto;S.browser_fallback_url=" +
             encodeURIComponent(PLAY_STORE) + ";end";
-        a.classList.add("visible");
+        $("openInApp").href = href;
+        if (payload) $("openInApp").classList.add("visible");
+        $("buttonGetApp").href = href;
+        $("buttonGetApp").textContent = "Open the app";
+        ["openInApp", "buttonGetApp"].forEach((id) => { $(id).dataset.openApp = ""; });
+        $("buttonGetApp").removeAttribute("target");
+        document.addEventListener("click", (e) => { if (e.target.closest("[data-open-app]")) watchAppOpen(); });
+        const installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+        if (payload && !installed) {
+            const n = safeJson(localStorage.getItem(NOTICE_KEY)) || {};
+            // A reload of the same link isn't a new click
+            if (n.link !== saveKey) {
+                try { localStorage.setItem(NOTICE_KEY, JSON.stringify({ link: saveKey })); } catch (e) { /* ignore */ }
+            }
+        }
+        if (!noticeSeen("start")) { markNotice("start"); showBrowserNotice(); }
+        // Chrome only, and only with an app release that declares this site (asset_statements)
+        if (navigator.getInstalledRelatedApps) {
+            navigator.getInstalledRelatedApps().then((apps) => {
+                if (!apps.some((a) => a.id === "com.benedetto.chalkjotto")) return;
+                appInstalled = true;
+                if ($("browserNoticeTitle")) showBrowserNotice();
+            }).catch(() => {});
+        }
     }
 
     function tickClock() {
@@ -952,8 +1151,9 @@
         tickClock();
         setInterval(tickClock, 15000);
         setupOpenInApp();
+        registerWorker();
         if (!payload) {
-            $("sideTitle").textContent = "Play Jotto in your browser!";
+            $("sideTitle").textContent = "Chalk Jotto Browser Demo";
             document.title = "Chalk Jotto";
             const saved = safeJson(localStorage.getItem(CLASSIC_SAVE_KEY));
             if (saved && !saved.o && saved.t) {

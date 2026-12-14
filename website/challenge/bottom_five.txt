@@ -1,1 +1,0 @@
-../../tools/challenge-gen/words/bottom_five.txt

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Deploys website/ to the web server (served at the URL below).
+# Deploys website/public/ to the web server (served at the URL below).
 #
 #   website/deploy.sh        upload
 #   website/deploy.sh -n     dry run: list what would change, upload nothing
 #
-# - Stamps ?v=<hash of game.js + game.css> into challenge.html in a staging copy,
-#   so Cloudflare's cache can't serve a stale script. The repo file is untouched.
+# - Builds the site with build.sh into a staging directory and uploads that.
+#   The repo files are untouched.
 # - challenge/ is mirrored with --delete. Everything else on the server
 #   (chalk-jotto.apk, ...) is left alone.
 set -euo pipefail
@@ -23,12 +23,7 @@ DRY=()
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-# Stage real files (rsync -L resolves symlinks); rsync fails on a dangling link
-rsync -rLt --exclude='.DS_Store' --exclude='deploy.sh' --exclude='.deploy.env' --exclude='deploy.env.example' "$SRC/" "$STAGE/"
-
-VERSION="$(cat "$STAGE/challenge/game.js" "$STAGE/challenge/game.css" | shasum | cut -c1-8)"
-sed -E "s/(game\.(js|css))\?v=[0-9A-Za-z]+/\1?v=$VERSION/g" "$STAGE/challenge.html" > "$STAGE/challenge.html.new"
-mv "$STAGE/challenge.html.new" "$STAGE/challenge.html"
+VERSION="$("$SRC/build.sh" "$STAGE")"
 echo "Asset version: $VERSION"
 
 RSYNC=(rsync -rzti ${DRY[@]+"${DRY[@]}"})
@@ -41,7 +36,7 @@ if [[ ${#DRY[@]} -gt 0 ]]; then
 fi
 
 # Smoke test
-for p in challenge.html challenge/game.js challenge/game.css; do
+for p in challenge.html challenge-sw.js challenge/game.js challenge/game.css challenge/files.json challenge/manifest.json; do
     code="$(curl -s -o /dev/null -w '%{http_code}' "$DEPLOY_URL/$p?v=$VERSION")"
     echo "$code $DEPLOY_URL/$p"
     [[ "$code" == 200 ]] || exit 1

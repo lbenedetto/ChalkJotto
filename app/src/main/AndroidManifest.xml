@@ -34,6 +34,10 @@
                 <data android:pathPrefix="/ChalkJotto/challenge.html" />
             </intent-filter>
         </activity>
+        <!-- Lets the website (navigator.getInstalledRelatedApps) tell that the app is installed -->
+        <meta-data
+            android:name="asset_statements"
+            android:resource="@string/asset_statements" />
         <activity
             android:name=".PauseActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density"

@@ -2,8 +2,8 @@
 //! `PRAGMA user_version` changes. Column names match the app's Room tables so it can import with
 //! `INSERT INTO main.t SELECT ... FROM content.t`.
 //!
-//! - `words`: every valid guess (`valid_words.txt`). `tier` is 0/1/2 (Normal/Hard/Insane) for words in
-//!   the target lists, else NULL. `isogram`: no repeated letters, so it can be a target or a challenge guess.
+//! - `words`: every valid guess: the target lists plus `guess_only.txt` (valid guesses that are in no
+//!   target list). `tier` is 0/1/2 (Normal/Hard/Insane) for words in the target lists, else NULL. `isogram`: no repeated letters, so it can be a target or a challenge guess.
 //! - `challenges`: one pre-generated board per (target, difficulty).
 //! - `challenge_guesses`: the board's guesses in order.
 //!
@@ -68,9 +68,7 @@ pub fn read_boards(path: &Path) -> rusqlite::Result<Vec<Board>> {
 
 /// Writes the whole content file from the word lists and `boards`; returns its content version.
 pub fn write(path: &Path, boards: &[Board]) -> Result<i32, String> {
-    let mut words = read_list("valid_words.txt").map_err(|e| format!("valid_words.txt: {e}"))?;
-    words.sort();
-    words.dedup();
+    let guess_only = read_list("guess_only.txt").map_err(|e| format!("guess_only.txt: {e}"))?;
     let mut tiers: HashMap<String, usize> = HashMap::new();
     for n in LENGTHS {
         for tier in 0..TIER_FILES.len() {
@@ -82,16 +80,20 @@ pub fn write(path: &Path, boards: &[Board]) -> Result<i32, String> {
             }
         }
     }
-    let ids: HashMap<&str, i64> = words.iter().enumerate().map(|(i, w)| (w.as_str(), i as i64 + 1)).collect();
-    if let Some(w) = tiers.keys().find(|w| !ids.contains_key(w.as_str())) {
-        return Err(format!("{w} is a target word but not in valid_words.txt"));
+    // Kept apart so the website can download a length's guess-only words without the target words again
+    if let Some(w) = guess_only.iter().find(|w| tiers.contains_key(*w)) {
+        return Err(format!("{w} is in guess_only.txt and in tier {}; remove it from guess_only.txt", tiers[w]));
     }
+    let mut words: Vec<String> = guess_only.into_iter().chain(tiers.keys().cloned()).collect();
+    words.sort();
+    words.dedup();
+    let ids: HashMap<&str, i64> = words.iter().enumerate().map(|(i, w)| (w.as_str(), i as i64 + 1)).collect();
     let mut boards = boards.to_vec();
     boards.sort();
     for b in &boards {
         for w in std::iter::once(&b.target).chain(&b.guesses) {
             if !ids.contains_key(w.as_str()) {
-                return Err(format!("board for {} uses {w}, which is not in valid_words.txt", b.target));
+                return Err(format!("board for {} uses {w}, which is not a valid guess", b.target));
             }
         }
     }

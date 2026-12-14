@@ -1,1 +1,0 @@
-../../tools/challenge-gen/words/middle_four.txt
