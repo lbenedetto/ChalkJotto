@@ -19,9 +19,8 @@ C="$PUB/challenge"
 put() { rm -f "$2"; cp -p "$1" "$2"; }
 
 for f in architects_daughter.ttf chawp.otf; do put "$RES/font/$f" "$C/$f"; done
-for f in button_white.webp cap.png chalkboard.jpg divider.png green_chalkboard.webp new_game.webp \
-         key_blue.webp key_green.webp key_pink.webp key_red.webp key_white.webp key_yellow.webp; do
-    put "$RES/drawable/$f" "$C/$f"
+for f in cap.png chalkboard.jpg divider.png green_chalkboard.webp; do
+    put "$RES/drawable-nodpi/$f" "$C/$f"
 done
 for f in pen_click pen_click_down pen_click_up tap; do put "$RES/raw/$f.mp3" "$C/$f.mp3"; done
 put "$RES/mipmap-xxxhdpi/ic_launcher.png" "$C/icon_192.png"
@@ -37,11 +36,11 @@ put "$ROOT/Art Assets/PlayStoreTemp.png" "$C/icon_512.png"
 
 rm -f "$C/logo_full.webp"
 if command -v cwebp > /dev/null; then
-    cwebp -quiet -q 85 -resize 1200 0 "$RES/drawable/logo_full.webp" -o "$C/logo_full.webp"
-    touch -r "$RES/drawable/logo_full.webp" "$C/logo_full.webp"
+    cwebp -quiet -q 85 -resize 1200 0 "$RES/drawable-nodpi/logo_full.webp" -o "$C/logo_full.webp"
+    touch -r "$RES/drawable-nodpi/logo_full.webp" "$C/logo_full.webp"
 else
     echo "cwebp not found, using the full-size logo (brew install webp)" >&2
-    cp -p "$RES/drawable/logo_full.webp" "$C/logo_full.webp"
+    cp -p "$RES/drawable-nodpi/logo_full.webp" "$C/logo_full.webp"
 fi
 
 for name in four five six seven; do

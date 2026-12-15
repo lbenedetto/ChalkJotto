@@ -152,7 +152,7 @@ body {
 .board-bg { background: url("chalkboard.jpg") center / cover; }
 .hc .board-bg { background: #252529; }
 
-/* Chalk button: button_white texture, optionally tinted like Android's imageTint (SRC_IN) */
+/* Chalk button: hand-scribbled background drawn by scribble.js into --scribble, in its tint colour if it has one */
 .chalk-btn {
     position: relative;
     display: inline-flex;
@@ -174,17 +174,16 @@ body {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: url("button_white.webp") center / 100% 100%;
-}
-.chalk-btn[data-tint]::before {
-    background: var(--tint);
-    -webkit-mask: url("button_white.webp") center / 100% 100%;
-    mask: url("button_white.webp") center / 100% 100%;
+    background: var(--scribble, none) center / 100% 100%;
 }
 .chalk-btn[data-tint="green"] { --tint: var(--yes); }
 .chalk-btn[data-tint="red"] { --tint: var(--no); }
 .chalk-btn[data-tint="orange"] { --tint: var(--maybe); }
-.hc .chalk-btn::before { background: var(--light-grey); -webkit-mask: none; mask: none; }
+.hc .chalk-btn::before { background: var(--light-grey); }
+/* Lower the label to the middle of the drawn box (see .key below) without moving the box or the layout. The featured
+   title button is left alone: its drop shadow makes text there look low, which the high text cancels out */
+.screen:not(.hc) .chalk-btn:not(.new-game) { top: .11em; }
+.screen:not(.hc) .chalk-btn:not(.new-game)::before { inset: -.11em 0 .11em; }
 .hc .chalk-btn[data-tint]::before { background: var(--tint); }
 .press:active, .press.pressed { transform: scale(.9); }
 
@@ -237,7 +236,7 @@ body {
     justify-content: center;
     font-size: 25px;
     color: var(--white);
-    background: url("key_white.webp") center / 100% 100%;
+    background: var(--scribble, none) center / 100% 100%;
     filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35));
     transition: transform .06s;
 }
@@ -258,17 +257,16 @@ body {
     font-size: 25px;
     font-weight: bold;
     color: #fff;
-    background: url("key_white.webp") center / 100% 100%;
+    background: var(--scribble, none) center / 100% 100%;
     cursor: pointer;
     transition: transform .06s;
 }
 
-/* Letter states */
-[data-s="MAYBE"] { background-image: url("key_yellow.webp"); }
-[data-s="MAYBE_BLUE"] { background-image: url("key_blue.webp"); }
-[data-s="MAYBE_PINK"] { background-image: url("key_pink.webp"); }
-[data-s="YES"] { background-image: url("key_green.webp"); }
-[data-s="NO"] { background-image: url("key_red.webp"); }
+/* Chawp's capitals ink about .11em above the middle of their line box (it keeps room for descenders), so centring
+   them leaves letters high inside the drawn outline; padding the top by twice that brings them back to the middle */
+.screen:not(.hc) .key, .screen:not(.hc) .tile { padding-top: .22em; }
+
+/* Letter states: scribble.js draws each in its colour; high contrast uses plain colours */
 .hc .tile, .hc .key, .hc [data-s="BLANK"] { background: var(--light-grey); }
 .hc [data-s="MAYBE"] { background: var(--maybe); }
 .hc [data-s="MAYBE_BLUE"] { background: var(--blue); }
@@ -376,8 +374,14 @@ body {
 .title .title-controls { width: 100%; margin-top: auto; }
 .title .row { display: flex; justify-content: space-between; margin-bottom: 8px; }
 .title .new-game { font-size: 24px; margin: 4px 0 16px; padding: 14px 32px; }
-.title .new-game::before { background-image: url("new_game.webp"); }
-.hc .title .new-game::before { background: var(--light-grey); }
+.hc .title .new-game::before { background: var(--no); }
+/* ChalkTextView: the featured button's label speckled like chalk */
+.screen:not(.hc) .chalk-text {
+    color: transparent;
+    background: var(--grain) 0 0 / var(--grain-size);
+    -webkit-background-clip: text;
+    background-clip: text;
+}
 .divider {
     height: 4px;
     margin: 0 0 12px;
